@@ -56,7 +56,7 @@ export default function HtmlFormat(props: HtmlFormatProps) {
                                         </thead>
                                         <tbody>
                                             {value.map((row: any, index: number) => (
-                                                <tr key={index} className={classes('array', 'tr', depth, index % 2 === 0 ? 'bg-white' : 'bg-gray-50', index)}>
+                                                <tr key={index} className={classes('array', 'tr', depth, index % 2 === 0 ? 'bg-white dark:bg-black' : 'bg-gray-50 dark:bg-gray-800', index)}>
                                                     {fields.map(k => (
                                                         <td key={k} className={classes('array', 'td', depth, grid.tableCellClass)}>
                                                             <HtmlFormat

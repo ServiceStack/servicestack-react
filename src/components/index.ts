@@ -58,6 +58,11 @@ import { DarkModeToggle } from './DarkModeToggle.tsx'
 import SignIn from './SignIn.tsx'
 import MarkdownInput from './MarkdownInput.tsx'
 import { SidebarLayout } from './SidebarLayout.tsx'
+import ApiKeyDialog from './ApiKeyDialog.tsx'
+import {
+    AutoQuerySchema, ApiFormSchema, JsonSchemaForm, JsonSchemaNode, JsonView,
+    SchemaGrid, SchemaInput, SchemaLookup, SchemaResults, SortableColumn,
+} from './schema'
 
 export { default as EnsureAccess } from './EnsureAccess'
 export { default as EnsureAccessDialog } from './EnsureAccessDialog'
@@ -115,5 +120,15 @@ export {
     SignIn,
     MarkdownInput,
     SidebarLayout,
+    ApiKeyDialog,
+    AutoQuerySchema,
+    ApiFormSchema,
+    JsonSchemaForm,
+    JsonSchemaNode,
+    JsonView,
+    SchemaGrid,
+    SchemaInput,
+    SchemaLookup,
+    SchemaResults,
+    SortableColumn,
 }
-

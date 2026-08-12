@@ -83,6 +83,117 @@ export interface FileInputProps {
   onChange?: (value:string) => void
 }
 
+// JSON Schema Components
+export type JsonSchema = Record<string, any>
+
+export interface ApiKeyDialogProps {
+  title?: string
+  client?: any
+  onDone?: () => void
+  onSave?: (key:string) => void
+}
+
+export interface AutoQuerySchemaProps {
+  schema: JsonSchema
+  auth?: AuthenticateResponse|null
+  client?: any
+  take?: number
+  modalSizeClass?: string
+  fieldClass?: string
+}
+
+export interface ApiFormSchemaRenderProps {
+  requestText:string
+  curl:string
+  request:any
+  result:any
+  error:any
+  loading:boolean
+  data:any
+  execute:() => Promise<void>
+  reset:() => void
+}
+export interface ApiFormSchemaProps {
+  schema: JsonSchema
+  client?: any
+  value?: any
+  autoExecute?: boolean
+  syncUrl?: boolean
+  fieldClass?: string
+  onChange?: (value:any) => void
+  onSuccess?: (value:{json:any,result:any}) => void
+  onError?: (value:{error:any,result:any}) => void
+  onExecute?: (value:{request:any,data:any}) => void
+  onReset?: () => void
+  children?: ReactNode|((props:ApiFormSchemaRenderProps) => ReactNode)
+}
+
+export interface JsonSchemaFormRef { validate:() => any; reset:() => void }
+export interface JsonSchemaFormProps {
+  schema?: JsonSchema|null
+  value?: any
+  data?: any
+  status?: ResponseStatus|null
+  readOnly?: boolean
+  showTitle?: boolean
+  wrapper?: boolean
+  validateOn?: 'submit'|'change'
+  onChange?: (value:any) => void
+  children?: ReactNode
+}
+
+export interface JsonViewProps { value?:any; depth?:number }
+export interface SchemaGridProps {
+  items?:any[]
+  schema?:JsonSchema|null
+  selectedColumns?:string[]|null
+  headerTitles?:Record<string,string>|null
+  isSelected?:((row:any)=>boolean)|null
+  onRowSelected?:(row:any,ev?:React.MouseEvent)=>void
+  onHeaderSelected?:(name:string,ev?:React.MouseEvent)=>void
+  renderHeader?:(column:string,label:string)=>ReactNode
+}
+export interface SchemaInputProps {
+  name:string
+  prop:JsonSchema
+  schema?:JsonSchema|null
+  status?:ResponseStatus|null
+  spanClass?:string|null
+  model?:Record<string,any>|null
+  value?:any
+  onChange?:(value:any)=>void
+}
+export interface SchemaLookupProps {
+  id:string
+  prop:JsonSchema
+  model:Record<string,any>
+  status?:ResponseStatus|null
+  label?:string|null
+  help?:string|null
+  className?:string
+  onChange?:(model:Record<string,any>)=>void
+}
+export interface SchemaQuery { filters?:Record<string,any>; orderBy?:string; skip?:number }
+export interface SchemaResultsRef { reload:() => Promise<void> }
+export interface SchemaResultsProps {
+  schema:JsonSchema
+  query?:SchemaQuery|null
+  take?:number
+  prefsKey?:string|null
+  columnOrder?:string[]|null
+  selectable?:boolean
+  toolbar?:ReactNode
+  onQuery?:(query:SchemaQuery)=>void
+  onRowSelected?:(row:any,ev?:React.MouseEvent)=>void
+  onLoaded?:(result:{results:any[];total:number})=>void
+}
+export interface SortableColumnProps {
+  name?:string
+  alias?:string
+  sort?:string
+  onChange?:(sort:string)=>void
+}
+
 // Button Components
 export interface PrimaryButtonProps {
   type?: "submit" | "button" | "reset"

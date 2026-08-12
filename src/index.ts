@@ -1,6 +1,6 @@
 // React library main entry point
 import { useUtils } from './use/utils'
-import { useConfig, setConfig, setAutoQueryGridDefaults, registerComponent, registerComponents, setLinkComponent, MemoryStore, LocalStore } from './use/config'
+import { useConfig, useApiKey, setConfig, setAutoQueryGridDefaults, registerComponent, registerComponents, setLinkComponent, MemoryStore, LocalStore } from './use/config'
 import { useClient } from './use/client'
 import { useAuth, authContext } from './use/auth'
 import { useFiles } from './use/files'
@@ -14,7 +14,14 @@ export * from './components/types'
 export * from './types'
 
 // Export hooks and utilities
-export { useUtils, useConfig, setConfig, setAutoQueryGridDefaults, registerComponent, registerComponents, setLinkComponent, MemoryStore, LocalStore, useClient, useAuth, useMetadata, useFiles, useFormatters, useApiState, authContext, ClientContext, ApiStateContext, css }
+export { useUtils, useConfig, useApiKey, setConfig, setAutoQueryGridDefaults, registerComponent, registerComponents, setLinkComponent, MemoryStore, LocalStore, useClient, useAuth, useMetadata, useFiles, useFormatters, useApiState, authContext, ClientContext, ApiStateContext, css }
+
+export * from './components/schema/jsonSchema'
+export * from './components/schema/jsonTypes'
+export * from './components/schema/useSchemas'
+export { ACTIONS, requirementText, subtitle, buildRequest, send, propsOf, toOp } from './components/schema/AutoQuerySchema'
+export { unwrapResponse } from './components/schema/JsonView'
+export { resolvePath } from './components/schema/SchemaResults'
 
 
 // Import components (this will be excluded from type generation)
@@ -82,4 +89,15 @@ export {
     SignIn,
     MarkdownInput,
     SidebarLayout,
+    ApiKeyDialog,
+    AutoQuerySchema,
+    ApiFormSchema,
+    JsonSchemaForm,
+    JsonSchemaNode,
+    JsonView,
+    SchemaGrid,
+    SchemaInput,
+    SchemaLookup,
+    SchemaResults,
+    SortableColumn,
 } from './components'

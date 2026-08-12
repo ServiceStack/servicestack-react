@@ -1,5 +1,5 @@
 import type { AppMetadata, AuthenticateResponse, AutoQueryGridDefaults, UiConfig } from "@/types"
-import type { ComponentType } from "react"
+import { useSyncExternalStore, type ComponentType } from "react"
 import { getFormatters } from "./formatters"
 import { enumFlagsConverter } from "./metadata"
 import { createBus, toKebabCase } from "@servicestack/client"
@@ -77,6 +77,8 @@ export class LocalStore implements Storage {
 let userState: AuthenticateResponse | null = null
 let metadataState: AppMetadata | null = null
 let subscribers: Set<() => void> = new Set()
+let apiKeyState = ''
+const apiKeySubscribers = new Set<() => void>()
 
 export class Sole {
     static config:UiConfig = {
@@ -103,6 +105,12 @@ export class Sole {
     }
 
     static events = createBus()
+
+    static get apiKey() { return apiKeyState }
+    static set apiKey(value: string) {
+        apiKeyState = value
+        apiKeySubscribers.forEach(cb => cb())
+    }
 
     static get user() {
         return userState
@@ -137,6 +145,16 @@ export class Sole {
         return match && Sole.components[match] || null
     }
     static interceptors:Interceptors = new Interceptors()
+}
+
+/** Access the global in-memory API key. */
+export function useApiKey(): [string, (value:string) => void] {
+    const value = useSyncExternalStore(
+        cb => { apiKeySubscribers.add(cb); return () => apiKeySubscribers.delete(cb) },
+        () => apiKeyState,
+        () => apiKeyState,
+    )
+    return [value, (next:string) => { Sole.apiKey = next }]
 }
 
 /** Set global configuration */
