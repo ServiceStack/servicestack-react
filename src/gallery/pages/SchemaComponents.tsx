@@ -231,42 +231,51 @@ function SchemaComponentsContent() {
     <ClientContext.Provider value={client}>
       <GalleryLayout title="JSON Schema Components">
         <div className="prose dark:prose-invert max-w-none mb-6">
-          <p className="text-lg">
-            Build query grids, API forms, recursive editors, readable JSON responses, and generated types directly from JSON Schema - without loading full ServiceStack metadata.
+          <p>
+            The elegance of this schema-driven approach is that you can render complete UIs directly from API schemas. There is no need to load the full ServiceStack metadata document or build a bespoke screen for every operation:
           </p>
+          <ul>
+            <li>Fetch <code>{'/schema/{Request}.json'}</code> and pass it to <a href="#apiformschema">ApiFormSchema</a> to render a complete form for <strong>any API</strong>.</li>
+            <li>Fetch <code>{'/auto/{DataModel}.json'}</code> for an <a href="https://docs.servicestack.net/autoquery/rdbms">AutoQuery API</a> and pass it to <a href="#autoqueryschema">AutoQuerySchema</a> to deliver an <strong>entire CRUD UI</strong> with querying, filtering, sorting, paging, and Create, Edit, and Delete forms.</li>
+          </ul>
+          <p>The components below demonstrate both approaches, together with recursive JSON Schema forms, readable responses, and generated types.</p>
         </div>
 
         <ServerPicker value={baseUrl} onChange={setBaseUrl} loading={loading} error={error} />
 
-        <CodeExample
-          title="Live AutoQuery Schema"
-          description="AutoQuerySchema turns the server's /auto/Booking.json document into a filterable, sortable, pageable data browser. Query state is synchronized with the URL."
-          code={`const schema = await fetch('${baseUrl}/auto/Booking.json').then(r => r.json())
+        <div id="autoqueryschema" className="scroll-mt-20">
+          <CodeExample
+            title="Live AutoQuery Schema"
+            description="AutoQuerySchema turns the server's /auto/Booking.json document into a filterable, sortable, pageable data browser. Query state is synchronized with the URL."
+            code={`const schema = await fetch('${baseUrl}/auto/Booking.json').then(r => r.json())
 
 <AutoQuerySchema schema={schema} take={5} />`}
-        >
-          {booking
-            ? <AutoQuerySchema key={baseUrl} schema={booking} client={client} take={5} />
-            : <div className="py-12 text-center text-sm text-gray-500">{error ? 'Select an available server to load the grid.' : 'Loading Booking schema…'}</div>}
-        </CodeExample>
+          >
+            {booking
+              ? <AutoQuerySchema key={baseUrl} schema={booking} client={client} take={5} />
+              : <div className="py-12 text-center text-sm text-gray-500">{error ? 'Select an available server to load the grid.' : 'Loading Booking schema…'}</div>}
+          </CodeExample>
+        </div>
 
-        <CodeExample
-          title="Live API Form and JsonView"
-          description="ApiFormSchema maps an API schema to inputs and exposes request/response state through a render prop. JsonView then renders the live response using semantic markup."
-          code={`const schema = await fetch('${baseUrl}/schema/Hello.json').then(r => r.json())
+        <div id="apiformschema" className="scroll-mt-20">
+          <CodeExample
+            title="Live API Form and JsonView"
+            description="ApiFormSchema maps an API schema to inputs and exposes request/response state through a render prop. JsonView then renders the live response using semantic markup."
+            code={`const schema = await fetch('${baseUrl}/schema/Hello.json').then(r => r.json())
 
 <ApiFormSchema schema={schema} value={{ Name: 'React' }}>
   {({ result, requestText, curl }) => (
     <JsonView value={result?.json} />
   )}
 </ApiFormSchema>`}
-        >
-          {hello
-            ? <ApiFormSchema key={baseUrl} schema={hello} client={client} value={helloInitial}>
-                {({ result, requestText, curl }) => <LiveApiResult result={result} requestText={requestText} curl={curl} />}
-              </ApiFormSchema>
-            : <div className="py-12 text-center text-sm text-gray-500">{error ? 'Select an available server to load the API form.' : 'Loading Hello schema…'}</div>}
-        </CodeExample>
+          >
+            {hello
+              ? <ApiFormSchema key={baseUrl} schema={hello} client={client} value={helloInitial}>
+                  {({ result, requestText, curl }) => <LiveApiResult result={result} requestText={requestText} curl={curl} />}
+                </ApiFormSchema>
+              : <div className="py-12 text-center text-sm text-gray-500">{error ? 'Select an available server to load the API form.' : 'Loading Hello schema…'}</div>}
+          </CodeExample>
+        </div>
 
         <CodeExample
           title="Recursive JsonSchemaForm"
