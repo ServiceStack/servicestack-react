@@ -1,4 +1,4 @@
-import type { AppMetadata, AuthenticateResponse, AutoQueryGridDefaults, UiConfig } from "@/types"
+import type { AppMetadata, AuthenticateResponse, AutoQueryConvention, AutoQueryGridDefaults, UiConfig } from "@/types"
 import { useSyncExternalStore, type ComponentType } from "react"
 import { getFormatters } from "./formatters"
 import { enumFlagsConverter } from "./metadata"
@@ -80,7 +80,20 @@ let subscribers: Set<() => void> = new Set()
 let apiKeyState = ''
 const apiKeySubscribers = new Set<() => void>()
 
+function nv(name:string, value:string):AutoQueryConvention { return { name, value } }
+
+export const defaultViewerConventions:AutoQueryConvention[] = [
+    nv("=","%"), nv("!=","%!"), nv(">=",">%"), nv(">","%>"),
+    nv("<=","%<"), nv("<","<%"), nv("In","%In"), nv("Between","%Between"),
+    { name:"Starts With", value:"%StartsWith", types:"string" },
+    { name:"Contains", value:"%Contains", types:"string" },
+    { name:"Ends With", value:"%EndsWith", types:"string" },
+    { name:"Exists", value:"%IsNotNull", valueType:"none" },
+    { name:"Not Exists", value:"%IsNull", valueType:"none" },
+]
+
 export class Sole {
+    static filterDefinitions:AutoQueryConvention[] = defaultViewerConventions
     static config:UiConfig = {
         redirectSignIn: '/signin',
         redirectSignOut: '/auth/logout',

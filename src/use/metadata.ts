@@ -697,24 +697,6 @@ export function formatFilterValue(type:string, value:string) {
             : `'${value}'`
 }
 
-function nv(name:string,value:string) { return { name, value } }
-
-const defaultViewerConventions:AutoQueryConvention[] = [
-    nv("=","%"),
-    nv("!=","%!"),
-    nv(">=",">%"),
-    nv(">","%>"),
-    nv("<=","%<"),
-    nv("<","<%"),
-    nv("In","%In"),
-    nv("Between","%Between"),
-    { name: "Starts With", value: "%StartsWith", types: "string" },
-    { name: "Contains", value: "%Contains", types: "string" },
-    { name: "Ends With", value: "%EndsWith", types: "string" },
-    { name: "Exists", value: "%IsNotNull", valueType: "none" },
-    { name: "Not Exists", value: "%IsNull", valueType: "none" },
-]
-
 export function useMetadata(client?:JsonServiceClient) {
     // Only use context in client components
     // Check if we're in a React render context by checking if useContext throws
@@ -743,7 +725,7 @@ export function useMetadata(client?:JsonServiceClient) {
         clearMetadata,
         metadataApp: Sole.metadata?.app || null,
         metadataApi: Sole.metadata?.api || null,
-        filterDefinitions: Sole.metadata?.plugins?.autoQuery?.viewerConventions || defaultViewerConventions,
+        filterDefinitions: Sole.metadata?.plugins?.autoQuery?.viewerConventions || Sole.filterDefinitions,
         typeOf,
         typeOfRef,
         typeEquals,

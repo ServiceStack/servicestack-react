@@ -34,7 +34,7 @@ export function textInputValue(type:string, value:any) {
     } else if (type === 'time') {
         return timeInputFormat(value)
     } else if (type === 'number' || type === 'range') {
-        return value == null ? '' : Number(value)
+        return value == null || value === '' ? '' : Number(value)
     }
     // Ensure we always return a string for text inputs to avoid React controlled/uncontrolled warning
     return value ?? ''

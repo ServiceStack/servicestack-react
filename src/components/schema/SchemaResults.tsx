@@ -2,7 +2,7 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { mapGet } from '@servicestack/client'
-import { useMetadata } from '../../use/metadata'
+import { Sole } from '../../use/config'
 import type { SchemaResultsProps, SchemaResultsRef } from '../types'
 import ErrorSummary from '../ErrorSummary'
 import FilterColumn from '../grids/FilterColumn'
@@ -15,10 +15,10 @@ const EMPTY_QUERY = { filters:{}, orderBy:'', skip:0 }
 const Portal = ({children}) => typeof document === 'undefined' ? null : createPortal(children, document.body)
 
 const SchemaResults = forwardRef<SchemaResultsRef,SchemaResultsProps>(function SchemaResults({
-    schema, query, take:initialTake = 25, prefsKey:givenPrefsKey, columnOrder, selectable = false,
+    schema, query, take:initialTake = 25, prefsKey:givenPrefsKey, columnOrder, selectable = false, filterDefinitions,
     toolbar, onQuery, onRowSelected, onLoaded,
 }, ref) {
-    const { filterDefinitions:conventions } = useMetadata()
+    const conventions = filterDefinitions ?? Sole.filterDefinitions
     const [rows,setRows] = useState<any[]>([])
     const [total,setTotal] = useState(0)
     const [listError,setListError] = useState<any>(null)

@@ -182,6 +182,7 @@ export interface SchemaResultsProps {
   prefsKey?:string|null
   columnOrder?:string[]|null
   selectable?:boolean
+  filterDefinitions?:AutoQueryConvention[]
   toolbar?:ReactNode
   onQuery?:(query:SchemaQuery)=>void
   onRowSelected?:(row:any,ev?:React.MouseEvent)=>void
