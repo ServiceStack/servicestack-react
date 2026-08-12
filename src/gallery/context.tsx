@@ -7,9 +7,14 @@ import { Authenticate } from '../demo/dtos'
 
 // Create a JsonServiceClient instance for the gallery
 //const client = new JsonServiceClient('https://blazor-gallery.jamstacks.net')
-const client = new JsonServiceClient('https://blazor-gallery.servicestack.net')
+const galleryBaseUrl = 'https://blazor-gallery.servicestack.net'
+const client = new JsonServiceClient(galleryBaseUrl)
 
-loadMetadata({ client })
+// Resolve explicitly so Vite's SPA fallback is never mistaken for metadata if
+// JsonServiceClient cannot use its normal metadata route during startup.
+loadMetadata({
+  resolve: () => fetch(`${galleryBaseUrl}/metadata/app.json`, { credentials: 'include' }),
+})
 
 // Authenticate on load
 const authCts = authContext()
@@ -33,4 +38,3 @@ export function GalleryProvider({ children }: GalleryProviderProps) {
 }
 
 export { client }
-

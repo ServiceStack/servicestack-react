@@ -27,6 +27,7 @@ import CustomAutoFormsPage from './gallery/pages/CustomAutoForms'
 import MarkdownEditorPage from './gallery/pages/MarkdownEditor'
 import CustomInputsPage from './gallery/pages/CustomInputs'
 import SetupPage from './gallery/pages/Setup'
+import SchemaComponentsPage from './gallery/pages/SchemaComponents'
 import './tailwind.css'
 import { setDefaultFormats } from './use/formatters'
 import { setLinkComponent } from './use/config'
@@ -90,6 +91,7 @@ ReactDOM.createRoot(document.getElementById('app')!).render(
         <Route path="/gallery/markdown" element={<MarkdownEditorPage />} />
         <Route path="/gallery/custom-inputs" element={<CustomInputsPage />} />
         <Route path="/gallery/setup" element={<SetupPage />} />
+        <Route path="/gallery/schema" element={<SchemaComponentsPage />} />
       </Routes>
     </BrowserRouter>
   </React.StrictMode>,

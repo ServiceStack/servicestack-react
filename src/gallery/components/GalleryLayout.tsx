@@ -74,6 +74,11 @@ export default function GalleryLayout({ children, title }: GalleryLayoutProps) {
               </h3>
               <ul className="space-y-2">
                 <li>
+                  <NavigationLink href="/gallery/schema" className={getLinkClass('/gallery/schema')}>
+                    JSON Schema
+                  </NavigationLink>
+                </li>
+                <li>
                   <NavigationLink href="/gallery/autoquerygrid" className={getLinkClass('/gallery/autoquerygrid')}>
                     AutoQueryGrid
                   </NavigationLink>
@@ -209,4 +214,3 @@ export default function GalleryLayout({ children, title }: GalleryLayoutProps) {
     </div>
   )
 }
-

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
 import JsonSchemaForm from '../../src/components/schema/JsonSchemaForm'
+import ApiFormSchema from '../../src/components/schema/ApiFormSchema'
 import { buildRequest } from '../../src/components/schema/AutoQuerySchema'
 import { generateTypes } from '../../src/components/schema/jsonTypes'
 
@@ -33,6 +34,15 @@ test('adds dictionary entries from additionalProperties', async () => {
 })
 
 describe('schema request building', () => {
+    test('does not prefix absolute request URLs in cURL previews', () => {
+        render(<ApiFormSchema schema={{
+            $id:'https://blazor-gallery.servicestack.net/api/Hello', method:'GET',
+            properties:{Name:{type:'string'}},
+        }} value={{Name:'React'}}>{({curl}) => <pre data-testid="curl-preview">{curl}</pre>}</ApiFormSchema>)
+        expect(screen.getByTestId('curl-preview').textContent).toContain("'https://blazor-gallery.servicestack.net/api/Hello?Name=React'")
+        expect(screen.getByTestId('curl-preview').textContent).not.toContain('localhost:3000https://')
+    })
+
     test('serializes dictionary values as JSON', () => {
         const request = buildRequest({$id:'/rules',method:'POST',properties:{rules:{type:'object',additionalProperties:{type:'string'}}}}, {rules:{region:'AU'}}, null)
         expect(request.body).toEqual({rules:{region:'AU'}})
