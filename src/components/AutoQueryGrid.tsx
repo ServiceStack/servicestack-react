@@ -669,11 +669,19 @@ export const AutoQueryGrid = forwardRef<AutoQueryGridRef, AutoQueryGridComponent
         }
     }, [initialSkip, props.prefs, props.create, props.edit, storage, prefsCacheKey, viewModelColumns, columnCacheKey, primaryKey, allow, setEditIdValue])
 
+    // Load results on mount, or when the Query API is first available if AppMetadata wasn't loaded yet
+    const hasLoaded = useRef(false)
+    const hasQueryApi = !!apis.AnyQuery
+    useEffect(() => {
+        if (hasLoaded.current) return
+        reset()
+        if (!hasQueryApi) return
+        hasLoaded.current = true
+        update()
+    }, [hasQueryApi])
+
     // Mount effect
     useEffect(() => {
-        reset()
-        update()
-
         if (Sole.interceptors.has('AutoQueryGrid.new')) {
             Sole.interceptors.invoke('AutoQueryGrid.new', { props })
         }
