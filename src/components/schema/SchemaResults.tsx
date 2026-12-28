@@ -8,7 +8,7 @@ import ErrorSummary from '../ErrorSummary'
 import FilterColumn from '../grids/FilterColumn'
 import QueryPrefs from '../grids/QueryPrefs'
 import SchemaGrid from './SchemaGrid'
-import { rowSchema as rowSchemaOf } from './useSchemas'
+import { rowSchema as rowSchemaOf, schemaColumns } from './useSchemas'
 
 export const resolvePath = (path,data) => path.replace(/\{(\w+)\}/g,(_,name) => encodeURIComponent(mapGet(data,name) ?? ''))
 const EMPTY_QUERY = { filters:{}, orderBy:'', skip:0 }
@@ -16,7 +16,7 @@ const Portal = ({children}) => typeof document === 'undefined' ? null : createPo
 
 const SchemaResults = forwardRef<SchemaResultsRef,SchemaResultsProps>(function SchemaResults({
     schema, query, take:initialTake = 25, prefsKey:givenPrefsKey, columnOrder, selectable = false, filterDefinitions,
-    toolbar, onQuery, onRowSelected, onLoaded,
+    visibleFrom, headerTitles:givenTitles, columnSlots, headerSlots, toolbar, onQuery, onRowSelected, onLoaded,
 }, ref) {
     const conventions = filterDefinitions ?? Sole.filterDefinitions
     const [rows,setRows] = useState<any[]>([])
@@ -36,10 +36,11 @@ const SchemaResults = forwardRef<SchemaResultsRef,SchemaResultsProps>(function S
     const [prefs,setPrefs] = useState(loadPrefs)
     useEffect(() => setPrefs(loadPrefs()), [prefsKey])
     const take = prefs.take || initialTake
-    const allNames = columnOrder ?? Object.keys(modelProps)
+    const allNames = useMemo(() => columnOrder?.length ? schemaColumns(columnOrder,modelProps) : Object.keys(modelProps), [JSON.stringify(columnOrder),schema])
     const allColumns = allNames.map(name => ({ name }))
     const columns = prefs.selectedColumns?.length ? allNames.filter(c => prefs.selectedColumns.includes(c)) : allNames
-    const headerTitles = Object.fromEntries(Object.entries(modelProps).map(([name,p]) => [name,p.title || name]))
+    const titleOf = name => mapGet(givenTitles ?? {},name) || modelProps[name]?.title || name
+    const headerTitles = Object.fromEntries(Object.keys(modelProps).map(name => [name,titleOf(name)]))
 
     function setQuery(next) {
         const value = { filters:{}, orderBy:'', skip:0, ...next }
@@ -54,7 +55,7 @@ const SchemaResults = forwardRef<SchemaResultsRef,SchemaResultsProps>(function S
         }
         return { column:key, op:'=' }
     }
-    const activeFilters = Object.entries(filters).map(([key,value]) => { const {column,op}=describe(key); return {key,value,op,label:modelProps[column]?.title || column} })
+    const activeFilters = Object.entries(filters).map(([key,value]) => { const {column,op}=describe(key); return {key,value,op,label:titleOf(column)} })
     const filterCount = name => Object.keys(filters).filter(k => describe(k).column === name).length
     const sortOf = name => { const entry = orderBy.split(',').find(x => x.replace(/^-/,'') === name); return entry ? (entry.startsWith('-') ? 'DESC':'ASC') : null }
     const canFilter = name => !!metaProp(name) && !['object','array'].includes(modelProps[name]?.type)
@@ -130,7 +131,7 @@ const SchemaResults = forwardRef<SchemaResultsRef,SchemaResultsProps>(function S
     }
     const renderHeader = (column,label) => <div className={`flex items-center justify-between gap-1 ${canFilter(column) ? 'cursor-pointer hover:text-gray-900 dark:hover:text-gray-50':''}`}><span className="mr-1 select-none">{label}</span><span className={filterCount(column) ? 'text-indigo-600 dark:text-indigo-400':'text-gray-400 dark:text-gray-500'}>{filterCount(column) ? '◆' : sortOf(column)==='ASC' ? '↑' : sortOf(column)==='DESC' ? '↓' : canFilter(column) ? '⌄' : ''}</span></div>
 
-    return <div><div className="flex items-center gap-3 mb-3 min-h-9">
+    return <div><div className="flex flex-wrap items-center gap-3 mb-3 min-h-9">
         <button type="button" onClick={() => setShowPrefs(true)} title="Query Preferences" className="rounded-md p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"><span className="sr-only">Query Preferences</span><svg className="w-7 h-7" viewBox="0 0 24 24" fill="none" strokeWidth="1.5"><path d="M9 3H3.6a.6.6 0 0 0-.6.6v16.8a.6.6 0 0 0 .6.6H9M9 3v18M9 3h6M9 21h6m0-18h5.4a.6.6 0 0 1 .6.6v16.8a.6.6 0 0 1-.6.6H15m0-18v18" stroke="currentColor"/></svg></button>
         {schema.query && <div className="flex items-center"><button type="button" title="First page" disabled={!canPrev} onClick={() => skipTo(0)} className={pageButton(canPrev)}><span className="sr-only">First page</span><PageIcon kind="first"/></button><button type="button" title="Previous page" disabled={!canPrev} onClick={() => skipTo(skip-take)} className={pageButton(canPrev)}><span className="sr-only">Previous page</span><PageIcon kind="previous"/></button><button type="button" title="Next page" disabled={!canNext} onClick={() => skipTo(skip+take)} className={pageButton(canNext)}><span className="sr-only">Next page</span><PageIcon kind="next"/></button><button type="button" title="Last page" disabled={!canNext} onClick={() => skipTo(lastPageSkip)} className={pageButton(canNext)}><span className="sr-only">Last page</span><PageIcon kind="last"/></button></div>}
         {schema.query && <div className="px-2 text-gray-500 dark:text-gray-400 whitespace-nowrap">{total ? <span><span className="hidden xl:inline">Showing Results </span>{skip+1} - {Math.min(skip+rows.length,total)} of {total}</span> : !listError && <span>No Results</span>}</div>}
@@ -138,7 +139,7 @@ const SchemaResults = forwardRef<SchemaResultsRef,SchemaResultsProps>(function S
         <span className="flex-1"/>{toolbar}
     </div>
     {listError && <ErrorSummary status={listError} className="mb-4"/>}
-    <SchemaGrid items={rows} schema={modelSchema} selectedColumns={columns} headerTitles={headerTitles} isSelected={selectable ? (()=>false):undefined} onRowSelected={onRowSelected} onHeaderSelected={onHeaderSelected} renderHeader={renderHeader}/>
+    <SchemaGrid items={rows} schema={modelSchema} selectedColumns={columns} headerTitles={headerTitles} visibleFrom={visibleFrom} columnSlots={columnSlots} headerSlots={headerSlots} isSelected={selectable ? (()=>false):undefined} onRowSelected={onRowSelected} onHeaderSelected={onHeaderSelected} renderHeader={renderHeader}/>
     {!rows.length && !listError && <div className="py-8 text-center text-xs text-gray-500 dark:text-gray-400">No results</div>}
     {showFilters && <Portal><FilterColumn definitions={conventions} column={showFilters.column} topLeft={showFilters.topLeft} onDone={() => setShowFilters(null)} onSave={onFilterSave}/></Portal>}
     {showPrefs && <Portal><QueryPrefs columns={allColumns} prefs={prefs} onDone={() => setShowPrefs(false)} onSave={onPrefsSave}/></Portal>}

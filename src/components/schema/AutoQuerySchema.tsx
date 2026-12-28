@@ -12,20 +12,17 @@ import PrimaryButton from '../PrimaryButton'
 import SecondaryButton from '../SecondaryButton'
 import SchemaResults from './SchemaResults'
 import SchemaInput from './SchemaInput'
+import Loading from '../Loading'
 import { resolvePath } from './SchemaResults'
+import { loadAutoSchema } from './useSchemas'
 
 const RESERVED = ['skip','edit','new','orderBy']
 const pathArgs = path => Array.from(path.matchAll(/\{(\w+)\}/g)).map(m => m[1])
 export const propsOf = schema => Object.entries(schema?.properties || {}).map(([name,prop]) => ({name,prop}))
 export const subtitle = schema => schema?.description !== schema?.title ? schema?.description : null
 export const toOp = schema => schema ? {request:{name:schema.title},...(schema.auth || {})} : null
-const isEmpty = (value,prop=null) => {
-    if (value === undefined || value === null || value === '' || (Array.isArray(value) && !value.length)) return true
-    if (prop?.type === 'integer' || prop?.type === 'number' || typeof value === 'number') {
-        const n=Number(value); if (Number.isFinite(n) && n===0) return true
-    }
-    return false
-}
+// 0 and false are values
+const isEmpty = value => value === undefined || value === null || value === '' || (Array.isArray(value) && !value.length)
 function isDirty(value,original,prop) {
     if (value === original) return false
     if (value == null || original == null || typeof value === 'object' || typeof original === 'object') return true
@@ -40,8 +37,8 @@ export function buildRequest(schema,data,formEl,{original=null,primaryKey=null,c
     for (const name of Object.keys(schema.properties || {})) {
         if (args.includes(name)) continue
         const value=mapGet(data,name), was=isPatch ? mapGet(original,name) : undefined, prop=schema.properties[name]
-        if (!isEmpty(value,prop)) { if (!isPatch || name===primaryKey || isDirty(value,was,prop)) body[name]=value }
-        else if (isPatch && !isEmpty(was,prop)) reset.push(name)
+        if (!isEmpty(value)) { if (!isPatch || name===primaryKey || isDirty(value,was,prop)) body[name]=value }
+        else if (isPatch && !isEmpty(was)) reset.push(name)
     }
     if (reset.length) url+=(url.includes('?')?'&':'?')+new URLSearchParams({reset:reset.join(',')})
     const headers:any={Accept:'application/json'}
@@ -95,7 +92,38 @@ function useUrlQuery() {
     },version]
 }
 
-export default function AutoQuerySchema({ schema:Auto, auth, client:givenClient, take=25, modalSizeClass='sm:max-w-3xl 3xl:max-w-6xl sm:w-full', fieldClass }:AutoQuerySchemaProps) {
+/**
+ * A CRUD UI for an AutoQuery Data Model that doesn't need the App's metadata.
+ *
+ *     <AutoQuerySchema type="Booking" selectedColumns="id,name,cost" visibleFrom={{ cost:'sm' }} />
+ *
+ * `type` loads the schema of a Data Model, which only includes the APIs the current user can access.
+ * If it has several APIs of the same kind, name the ones to use with `apis` instead, giving each grid
+ * its own `id`: <AutoQuerySchema id="MyLoans" apis={['QueryMyLoans','CreateLoan']} />
+ */
+export default function AutoQuerySchema(props:AutoQuerySchemaProps) {
+    return props.schema ? <AutoQuerySchemaView {...props}/> : <LoadAutoQuerySchema {...props}/>
+}
+
+function LoadAutoQuerySchema(props:AutoQuerySchemaProps) {
+    const { type, apis } = props
+    const { user } = useAuth()
+    const [state,setState] = useState<any>({})
+    const loadKey = JSON.stringify([type,apis,user?.userId,user?.roles,user?.permissions])
+    useEffect(() => {
+        let live = true
+        loadAutoSchema(type,apis)
+            .then(schema => { if (live) setState({schema,key:loadKey}) })
+            .catch(error => { if (live) setState({error}) })
+        return () => { live = false }
+    }, [loadKey])
+    if (state.error) return <ErrorSummary status={state.error}/>
+    if (!state.schema) return <Loading>Loading...</Loading>
+    return <AutoQuerySchemaView key={state.key} {...props} schema={state.schema}/>
+}
+
+function AutoQuerySchemaView({ schema:Auto, auth, client:givenClient, take=25, modalSizeClass='sm:max-w-3xl 3xl:max-w-6xl sm:w-full', fieldClass,
+    id, selectedColumns, visibleFrom, headerTitles, columnSlots, headerSlots }:AutoQuerySchemaProps) {
     const client=useMemo(()=>givenClient ?? new JsonServiceClient(),[givenClient])
     const {signIn,canAccess}=useAuth()
     useEffect(()=>{if(auth)signIn(auth)},[auth])
@@ -109,7 +137,8 @@ export default function AutoQuerySchema({ schema:Auto, auth, client:givenClient,
     const query={filters,orderBy,skip}
     const canCreate=canAccess(toOp(Auto.create)), canUpdate=canAccess(toOp(Auto.update)), canDelete=canAccess(toOp(Auto.delete)), canOpenRow=!!Auto.update
     const canSubmit=form?.key==='create'?canCreate:canUpdate
-    const formProps=propsOf(form?.schema)
+    // the primary key identifies the row being edited, so can't be changed
+    const formProps=propsOf(form?.schema).map(f=>form.key==='update'&&f.name===pk?{...f,prop:{...f.prop,readOnly:true}}:f)
     const spanClassFor=prop=>isWideSchemaField(prop)?'col-span-12':fieldClass||defaultFieldClass
     const boundFields=(form?.error?.errors??[]).map(e=>e.fieldName).filter(f=>Object.keys(form?.schema?.properties??{}).some(n=>String(f??'').toLowerCase().startsWith(n.toLowerCase())))
     function onQuery(value) {
@@ -135,7 +164,7 @@ export default function AutoQuerySchema({ schema:Auto, auth, client:givenClient,
     async function submitForm(e) { e.preventDefault();setLoading(true);try{await send(form.schema,form.data,e.currentTarget,{original:form.row,primaryKey:pk,client});closeForm();await results.current?.reload()}catch(error){setForm(x=>({...x,error}))}finally{setLoading(false)} }
     async function deleteRow(){setLoading(true);try{await send(Auto.delete,{...form.row,...form.data},undefined,{client});closeForm();await results.current?.reload()}catch(error){setForm(x=>({...x,error}))}finally{setLoading(false)}}
 
-    return <div><SchemaResults ref={results} schema={Auto} query={query} onQuery={onQuery} take={take} selectable={canOpenRow} onRowSelected={row=>navigate({edit:mapGet(row,pk),new:null})} onLoaded={r=>setRows(r.results)} toolbar={canCreate?<PrimaryButton onClick={()=>navigate({new:1,edit:null})}>{Auto.create.ui?.submitLabel||'New'}</PrimaryButton>:null}/>
+    return <div><SchemaResults ref={results} schema={Auto} query={query} onQuery={onQuery} take={take} selectable={canOpenRow} prefsKey={id ? `auto:prefs:${id}` : undefined} columnOrder={selectedColumns} visibleFrom={visibleFrom} headerTitles={headerTitles} columnSlots={columnSlots} headerSlots={headerSlots} onRowSelected={row=>navigate({edit:mapGet(row,pk),new:null})} onLoaded={r=>setRows(r.results)} toolbar={canCreate?<PrimaryButton onClick={()=>navigate({new:1,edit:null})}>{Auto.create.ui?.submitLabel||'New'}</PrimaryButton>:null}/>
         {form&&<ModalDialog id="autoForm" sizeClass={modalSizeClass} onDone={closeForm}><form onSubmit={submitForm}><div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700"><h3 className="text-base font-semibold">{form.schema.title}</h3>{subtitle(form.schema)&&<p className="text-gray-500 dark:text-gray-400 mt-0.5" dangerouslySetInnerHTML={{__html:subtitle(form.schema)}}/>}</div><div className="px-6 py-5 max-h-[60vh] overflow-y-auto">{form.error&&<ErrorSummary status={form.error} except={boundFields} className="mb-4"/>}<div className="grid grid-cols-12 gap-4">{formProps.map(f=><SchemaInput key={f.name} name={f.name} prop={f.prop} schema={form.schema} status={form.error} model={form.data} spanClass={spanClassFor(f.prop)} value={form.data[f.name]} onChange={value=>setForm(x=>({...x,data:{...x.data,[f.name]:value}}))}/>)}</div></div><div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex items-center gap-2">{form.key==='update'&&canDelete&&<div className="flex items-center"><ConfirmDelete onDelete={deleteRow}>{Auto.delete.ui?.submitLabel||'Delete'}</ConfirmDelete></div>}<span className="flex-1"/><SecondaryButton type="button" onClick={closeForm}>Cancel</SecondaryButton>{canSubmit&&<PrimaryButton type="submit" disabled={loading}>{form.schema.ui?.submitLabel||'Submit'}</PrimaryButton>}</div></form></ModalDialog>}
     </div>
 }

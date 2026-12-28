@@ -93,8 +93,28 @@ export interface ApiKeyDialogProps {
   onSave?: (key:string) => void
 }
 
-export interface AutoQuerySchemaProps {
-  schema: JsonSchema
+export interface SchemaColumnProps {
+  /** the smallest screen to show a column on, e.g. { cost:'sm' } or { notes:'never' } */
+  visibleFrom?: Record<string,Breakpoint|'never'>|null
+  /** replaces the titles of columns, e.g. { roomNumber:'Room No' } */
+  headerTitles?: Record<string,string>|null
+  /** custom cells, by column name */
+  columnSlots?: Record<string,(row:any) => ReactNode>
+  /** custom headers, by column name */
+  headerSlots?: Record<string,(props:{column:string,label:string}) => ReactNode>
+}
+
+export interface AutoQuerySchemaProps extends SchemaColumnProps {
+  /** the Data Model to load the AutoQuery Schema of, when not using `schema` */
+  type?: string
+  /** the names of the APIs to use, for a Data Model that has several of the same kind */
+  apis?: string|string[]
+  /** identifies this grid's saved preferences, for when several use the same Data Model */
+  id?: string
+  /** the columns to show, in order, e.g. "id,name" or ['id','name'] */
+  selectedColumns?: string|string[]
+  /** an /auto/{Model}.json document that's already been loaded */
+  schema?: JsonSchema
   auth?: AuthenticateResponse|null
   client?: any
   take?: number
@@ -143,11 +163,10 @@ export interface JsonSchemaFormProps {
 }
 
 export interface JsonViewProps { value?:any; depth?:number }
-export interface SchemaGridProps {
+export interface SchemaGridProps extends SchemaColumnProps {
   items?:any[]
   schema?:JsonSchema|null
   selectedColumns?:string[]|null
-  headerTitles?:Record<string,string>|null
   isSelected?:((row:any)=>boolean)|null
   onRowSelected?:(row:any,ev?:React.MouseEvent)=>void
   onHeaderSelected?:(name:string,ev?:React.MouseEvent)=>void
@@ -175,12 +194,12 @@ export interface SchemaLookupProps {
 }
 export interface SchemaQuery { filters?:Record<string,any>; orderBy?:string; skip?:number }
 export interface SchemaResultsRef { reload:() => Promise<void> }
-export interface SchemaResultsProps {
+export interface SchemaResultsProps extends SchemaColumnProps {
   schema:JsonSchema
   query?:SchemaQuery|null
   take?:number
   prefsKey?:string|null
-  columnOrder?:string[]|null
+  columnOrder?:string|string[]|null
   selectable?:boolean
   filterDefinitions?:AutoQueryConvention[]
   toolbar?:ReactNode
