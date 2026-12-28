@@ -24,7 +24,8 @@ export default function JsonView({ value = null, depth = 0 }:JsonViewProps) {
     const date = str != null && isDateish(str)
     const image = str != null && isUrl(str) && isImage(str)
     const link = str == null ? null : isEmail(str) ? `mailto:${str}` : isUrl(str) && !image ? str : null
-    let scalar = formatValue(value)
+    // formatValue() returns HTML, but this is displayed as text
+    let scalar = str != null && !str.startsWith('/Date(') ? str.trim() : formatValue(value)
     if (date) {
         const day = formatValue(str, Formats.date)
         scalar = !/[T ]\d{2}:\d{2}/.test(str) || /[T ]00:00(:00(\.0+)?)?Z?$/.test(str)
