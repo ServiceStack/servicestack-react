@@ -7,7 +7,8 @@
   },
   "private": false,
   "files": [
-    "dist"
+    "dist",
+    "docs"
   ],
   "type": "module",
   "main": "./dist/servicestack-react.umd.cjs",
@@ -23,7 +24,9 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "run-p type-check build-only build-style && run-p build-minify",
+    "build": "run-p type-check build-only build-style build-docs && run-p build-minify",
+    "docs": "node scripts/docs.mjs",
+    "build-docs": "node scripts/docs.mjs --reference",
     "build-minify": "uglifyjs dist/servicestack-react.mjs --compress --mangle --webkit -o dist/servicestack-react.min.mjs",
     "build-style": "postcss src/tailwind.css -o dist/styles.css",
     "build-copy": "npm run build && npm run copy-react-spa && npm run copy-react-vite",

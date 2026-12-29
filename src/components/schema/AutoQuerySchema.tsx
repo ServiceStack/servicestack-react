@@ -123,7 +123,7 @@ function LoadAutoQuerySchema(props:AutoQuerySchemaProps) {
 }
 
 function AutoQuerySchemaView({ schema:Auto, auth, client:givenClient, take=25, modalSizeClass='sm:max-w-3xl 3xl:max-w-6xl sm:w-full', fieldClass,
-    id, selectedColumns, visibleFrom, headerTitles, columnSlots, headerSlots }:AutoQuerySchemaProps) {
+    id, selectedColumns, visibleFrom, headerTitles, columnSlots, headerSlots, onSave, onDelete }:AutoQuerySchemaProps) {
     const client=useMemo(()=>givenClient ?? new JsonServiceClient(),[givenClient])
     const {signIn,canAccess}=useAuth()
     useEffect(()=>{if(auth)signIn(auth)},[auth])
@@ -161,8 +161,27 @@ function AutoQuerySchemaView({ schema:Auto, auth, client:givenClient, take=25, m
         const row=rows.find(r=>String(mapGet(r,pk))===String(editKey))??await fetchRow(editKey)
         if(!live)return; if(row)openForm('update',row);else closeForm()
     })();return()=>{live=false}},[editKey,isNew,rows])
-    async function submitForm(e) { e.preventDefault();setLoading(true);try{await send(form.schema,form.data,e.currentTarget,{original:form.row,primaryKey:pk,client});closeForm();await results.current?.reload()}catch(error){setForm(x=>({...x,error}))}finally{setLoading(false)} }
-    async function deleteRow(){setLoading(true);try{await send(Auto.delete,{...form.row,...form.data},undefined,{client});closeForm();await results.current?.reload()}catch(error){setForm(x=>({...x,error}))}finally{setLoading(false)}}
+    // `done` runs after the API succeeds, so an error in it isn't shown as the API failing
+    async function execute(request:()=>Promise<any>,done:(response)=>void) {
+        setLoading(true)
+        let response
+        try { response=await request() }
+        catch(error) { setForm(x=>({...x,error})); return }
+        finally { setLoading(false) }
+        closeForm()
+        const reloaded=results.current?.reload()
+        done(response)
+        await reloaded
+    }
+    function submitForm(e) {
+        e.preventDefault()
+        const {key:operation,schema,data,row}=form, formEl=e.currentTarget
+        return execute(()=>send(schema,data,formEl,{original:row,primaryKey:pk,client}),response=>onSave?.(response,{operation,data,row}))
+    }
+    function deleteRow() {
+        const row=form.row
+        return execute(()=>send(Auto.delete,{...row,...form.data},undefined,{client}),()=>onDelete?.(row))
+    }
 
     return <div><SchemaResults ref={results} schema={Auto} query={query} onQuery={onQuery} take={take} selectable={canOpenRow} prefsKey={id ? `auto:prefs:${id}` : undefined} columnOrder={selectedColumns} visibleFrom={visibleFrom} headerTitles={headerTitles} columnSlots={columnSlots} headerSlots={headerSlots} onRowSelected={row=>navigate({edit:mapGet(row,pk),new:null})} onLoaded={r=>setRows(r.results)} toolbar={canCreate?<PrimaryButton onClick={()=>navigate({new:1,edit:null})}>{Auto.create.ui?.submitLabel||'New'}</PrimaryButton>:null}/>
         {form&&<ModalDialog id="autoForm" sizeClass={modalSizeClass} onDone={closeForm}><form onSubmit={submitForm}><div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700"><h3 className="text-base font-semibold">{form.schema.title}</h3>{subtitle(form.schema)&&<p className="text-gray-500 dark:text-gray-400 mt-0.5" dangerouslySetInnerHTML={{__html:subtitle(form.schema)}}/>}</div><div className="px-6 py-5 max-h-[60vh] overflow-y-auto">{form.error&&<ErrorSummary status={form.error} except={boundFields} className="mb-4"/>}<div className="grid grid-cols-12 gap-4">{formProps.map(f=><SchemaInput key={f.name} name={f.name} prop={f.prop} schema={form.schema} status={form.error} model={form.data} spanClass={spanClassFor(f.prop)} value={form.data[f.name]} onChange={value=>setForm(x=>({...x,data:{...x.data,[f.name]:value}}))}/>)}</div></div><div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex items-center gap-2">{form.key==='update'&&canDelete&&<div className="flex items-center"><ConfirmDelete onDelete={deleteRow}>{Auto.delete.ui?.submitLabel||'Delete'}</ConfirmDelete></div>}<span className="flex-1"/><SecondaryButton type="button" onClick={closeForm}>Cancel</SecondaryButton>{canSubmit&&<PrimaryButton type="submit" disabled={loading}>{form.schema.ui?.submitLabel||'Submit'}</PrimaryButton>}</div></form></ModalDialog>}

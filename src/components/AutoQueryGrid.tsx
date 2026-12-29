@@ -19,7 +19,7 @@ import AutoEditForm from './AutoEditForm'
 import AutoViewForm from './AutoViewForm'
 import ErrorSummary from './ErrorSummary'
 import Loading from './Loading'
-import DataGrid from './DataGrid'
+import DataGrid, { toHeaderSlots } from './DataGrid'
 import SettingsIcons from './SettingsIcons'
 import Alert from './Alert'
 
@@ -1115,7 +1115,7 @@ export const AutoQueryGrid = forwardRef<AutoQueryGridRef, AutoQueryGridComponent
                                 )
                             }
                         },
-                        ...headerSlots,
+                        ...toHeaderSlots(headerSlots),
                         ...columnSlots
                     }}
                 >

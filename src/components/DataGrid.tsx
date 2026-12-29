@@ -8,6 +8,12 @@ import { getTypeName } from '@/use/utils'
 import CellFormat from './CellFormat'
 import PreviewFormat from './PreviewFormat'
 
+/** Header slots can be named after their column, e.g. name or name-header */
+export function toHeaderSlots(headerSlots?: Record<string, any>) {
+    return Object.fromEntries(Object.entries(headerSlots ?? {})
+        .map(([name, slot]) => [name === 'header' || name.endsWith('-header') ? name : name + '-header', slot]))
+}
+
 export default function DataGrid({
     id = 'DataGrid',
     items = [],
@@ -33,6 +39,8 @@ export default function DataGrid({
     onHeaderSelected,
     onRowSelected,
     slots: slotsProp,
+    columnSlots: columnSlotsProp,
+    headerSlots: headerSlotsProp,
     children,
 }: DataGridProps & { children?: React.ReactNode }) {
 
@@ -46,9 +54,9 @@ export default function DataGrid({
 
     // Extract slots from children or slots prop
     const slots = useMemo(() => {
-        // If slots prop is provided, use it directly
-        if (slotsProp) {
-            return slotsProp as { [key: string]: React.ReactNode }
+        // If slots are provided as props, use them directly
+        if (slotsProp || columnSlotsProp || headerSlotsProp) {
+            return { ...slotsProp, ...toHeaderSlots(headerSlotsProp), ...columnSlotsProp } as { [key: string]: React.ReactNode }
         }
 
         // If children is an object (slot map), use it directly
@@ -73,7 +81,7 @@ export default function DataGrid({
             })
         }
         return slotMap
-    }, [slotsProp, children])
+    }, [slotsProp, columnSlotsProp, headerSlotsProp, children])
 
     const slotHeader = (column: string) => {
         const slotName = column.toLowerCase() + '-header'

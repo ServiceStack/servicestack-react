@@ -120,6 +120,18 @@ export interface AutoQuerySchemaProps extends SchemaColumnProps {
   take?: number
   modalSizeClass?: string
   fieldClass?: string
+  /** after a row is created or updated, e.g. to show a message */
+  onSave?: (response:any, info:AutoQuerySchemaSaved) => void
+  /** after a row is deleted, with the row */
+  onDelete?: (row:any) => void
+}
+
+export interface AutoQuerySchemaSaved {
+  operation:"create"|"update"
+  /** the values in the form */
+  data:any
+  /** the row before it was updated */
+  row?:any
 }
 
 export interface ApiFormSchemaRenderProps {
@@ -247,7 +259,7 @@ export interface OutlineButtonProps {
 export interface AutoFormProps {
     type: string|InstanceType<any>|Function
     value?: ApiRequest|any
-    heading?: string
+    heading?: React.ReactNode
     subHeading?: string
     showLoading?: boolean
     jsconfig?: string
@@ -285,7 +297,7 @@ export interface AutoFormBaseProps {
   headingClass?: string
   subHeadingClass?: string
   buttonsClass?: string,
-  heading?: string
+  heading?: React.ReactNode
   subHeading?: string
   autosave?: boolean
   showLoading?: boolean,
@@ -318,7 +330,7 @@ export interface AutoViewFormProps {
   formClass?: string
   headingClass?: string
   subHeadingClass?: string
-  heading?: string
+  heading?: React.ReactNode
   subHeading?: string
   showLoading?: boolean
   deleteType?: string|InstanceType<any>|Function
@@ -431,6 +443,11 @@ export interface DataGridProps {
     rowStyle?:(model:any,i:number) => CSSProperties | undefined
     onHeaderSelected?: (name:string, ev:React.MouseEvent) => void
     onRowSelected?: (item:any, ev:React.MouseEvent) => void
+    /** render the cells of a column, e.g. { cost: row => <b>{row.cost}</b> } */
+    columnSlots?: {[name:string]: React.ReactNode | ((row:any) => React.ReactNode)}
+    /** render the header of a column, e.g. { cost: () => <i>Price</i> } */
+    headerSlots?: {[name:string]: React.ReactNode | ((props:any) => React.ReactNode)}
+    /** both of the above in one object, where headers have a -header suffix */
     slots?: {[name:string]: React.ReactNode | ((props:any) => React.ReactNode)}
 }
 
@@ -495,7 +512,7 @@ export interface ModalDialogProps {
 export interface SlideOverProps {
   id?: string
   title?: string
-  subtitle?: string
+  subtitle?: React.ReactNode
   className?: string
   contentClass?: string
   children?: ReactNode
@@ -597,6 +614,9 @@ export interface PreviewFormatProps {
   maxFieldLength?: number
   maxNestedFields?: number
   maxNestedFieldLength?: number
+  className?: string
+  /** for the icon of attachments */
+  iconClass?: string
 }
 
 export interface HtmlFormatProps {
