@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useRef, useCallback, useImperative
 import type { ApiRequest, ApiResponse, ModalProvider, InputProp } from '@/types'
 import type { AutoEditFormProps } from '@/components/types'
 import { useClient } from '@/use/client'
-import { toFormValues, useMetadata } from '@/use/metadata'
+import { fromLocalDates, toFormValues, toLocalDates, useMetadata } from '@/use/metadata'
 import { form } from './css'
 import { getTypeName, transition as doTransition, inputValueChanged } from '@/use/utils'
 import { Sole } from '@/use/config'
@@ -100,10 +100,10 @@ const AutoEditForm = forwardRef<AutoEditFormRef, AutoEditFormProps & AutoEditFor
   const metaType = useMemo(() => typeOf(typeName), [typeName, typeOf])
 
   const resolveModel = useCallback(() =>
-    typeof type === 'string'
+    toLocalDates(typeof type === 'string'
       ? createDto(type, toFormValues(modelValue))
-      : (type ? new (type as any)(toFormValues(modelValue)) : null),
-    [type, modelValue, createDto]
+      : (type ? new (type as any)(toFormValues(modelValue)) : null), metaType),
+    [type, modelValue, createDto, metaType]
   )
 
   const [model, setModel] = useState(resolveModel())
@@ -160,7 +160,7 @@ const AutoEditForm = forwardRef<AutoEditFormRef, AutoEditFormProps & AutoEditFor
   )
 
   const [api, setApi] = useState<ApiResponse>(new ApiResult<any>())
-  const [origModel] = useState(() => Object.assign({}, toFormValues(modelValue)))
+  const [origModel] = useState(() => toLocalDates(Object.assign({}, toFormValues(modelValue)), metaType))
 
   const client = useClient()
   const loading = useMemo(() => client.loading, [client.loading])
@@ -188,7 +188,7 @@ const AutoEditForm = forwardRef<AutoEditFormRef, AutoEditFormProps & AutoEditFor
     const form = e.target as HTMLFormElement
 
     if (!autosave) {
-      onSave?.(new (model as any).constructor(formValues(form, typeProperties(metaType))))
+      onSave?.(new (model as any).constructor(fromLocalDates(formValues(form, typeProperties(metaType)), metaType, { orig: modelValue })))
       return
     }
 
@@ -254,6 +254,7 @@ const AutoEditForm = forwardRef<AutoEditFormRef, AutoEditFormProps & AutoEditFor
         }
       }
 
+      fromLocalDates(formData, metaType, { orig: modelValue })
       const args = reset.length > 0 ? { jsconfig: 'eccn', reset } : { jsconfig: 'eccn' }
       if (!returnsVoid) {
         apiResult = await client.apiForm(requestDto, formData, args)
@@ -261,7 +262,7 @@ const AutoEditForm = forwardRef<AutoEditFormRef, AutoEditFormProps & AutoEditFor
         apiResult = await client.apiFormVoid(requestDto, formData, args)
       }
     } else {
-      let fieldValues = formValues(form, typeProperties(metaType))
+      let fieldValues = fromLocalDates(formValues(form, typeProperties(metaType)), metaType, { orig: modelValue })
       if (pk && !mapGet(fieldValues, pk.name)) {
         fieldValues[pk.name] = mapGet(modelValue, pk.name)
       }

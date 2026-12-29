@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { JsonServiceClient, mapGet } from '@servicestack/client'
+import { JsonServiceClient, mapGet, toDate } from '@servicestack/client'
 import { useAuth } from '../../use/auth'
 import { Sole } from '../../use/config'
 import { defaultFieldClass, isWideSchemaField } from '../css'
@@ -15,6 +15,7 @@ import SchemaInput from './SchemaInput'
 import Loading from '../Loading'
 import { resolvePath } from './SchemaResults'
 import { loadAutoSchema } from './useSchemas'
+import { fromLocalDateTime, toLocalDateTime } from '../../use/utils'
 
 const RESERVED = ['skip','edit','new','orderBy']
 const pathArgs = path => Array.from(path.matchAll(/\{(\w+)\}/g)).map(m => m[1])
@@ -26,8 +27,30 @@ const isEmpty = value => value === undefined || value === null || value === '' |
 function isDirty(value,original,prop) {
     if (value === original) return false
     if (value == null || original == null || typeof value === 'object' || typeof original === 'object') return true
+    // dates with a timezone can be the same time in different formats
+    if (prop?.format === 'date-time' && /Z$/.test(value)) return new Date(value).getTime() !== toDate(original)?.getTime()
     if (prop?.format === 'date-time') return String(value).slice(0,16) !== String(original).slice(0,16)
     return String(value) !== String(original)
+}
+
+// Fields edited in a datetime-local input, others are given the API's value
+const dateTimeProps = schema => Object.entries(schema?.properties || {})
+    .filter(([,prop]) => prop.format === 'date-time' && !Sole.component(String(prop.ui?.widget || ''))).map(([name]) => name)
+
+/** Change dates that have a timezone to local time, for editing in a form */
+export function toLocalData(schema, data) {
+    const to = { ...data }
+    for (const name of dateTimeProps(schema)) if (name in to) to[name] = toLocalDateTime(to[name])
+    return to
+}
+
+/** Change dates entered in a form to what's sent to the API, see fromLocalDateTime() */
+export function fromLocalData(schema, data, { original = null, ignore = [] } = {}) {
+    const to = { ...data }
+    for (const name of dateTimeProps(schema)) {
+        if (name in to && !ignore.includes(name)) to[name] = fromLocalDateTime(to[name], original && mapGet(original, name), schema.properties[name].ui?.utc)
+    }
+    return to
 }
 
 export function buildRequest(schema,data,formEl,{original=null,primaryKey=null,client=null}={}) {
@@ -149,7 +172,7 @@ function AutoQuerySchemaView({ schema:Auto, auth, client:givenClient, take=25, m
     function openForm(key,row?) {
         const schema=Auto[key]; if(!schema)return false
         const data={}; if(row)for(const name of Object.keys(schema.properties||{})){const v=mapGet(row,name);if(v!=null)data[name]=v}
-        setForm({key,schema,row,data,error:null});return true
+        setForm({key,schema,row,data:toLocalData(schema,data),error:null});return true
     }
     async function fetchRow(key) {
         try { const qs=new URLSearchParams({[pk]:key,take:'1'}),res=await fetch(resolvePath(Auto.query.$id,{})+'?'+qs,{headers:{Accept:'application/json'}}); return res.ok?(mapGet(await res.json(),'results')||[])[0]:null } catch{return null}
@@ -175,12 +198,12 @@ function AutoQuerySchemaView({ schema:Auto, auth, client:givenClient, take=25, m
     }
     function submitForm(e) {
         e.preventDefault()
-        const {key:operation,schema,data,row}=form, formEl=e.currentTarget
+        const {key:operation,schema,row}=form, formEl=e.currentTarget, data=fromLocalData(schema,form.data,{original:row})
         return execute(()=>send(schema,data,formEl,{original:row,primaryKey:pk,client}),response=>onSave?.(response,{operation,data,row}))
     }
     function deleteRow() {
         const row=form.row
-        return execute(()=>send(Auto.delete,{...row,...form.data},undefined,{client}),()=>onDelete?.(row))
+        return execute(()=>send(Auto.delete,{...row,...fromLocalData(form.schema,form.data,{original:row})},undefined,{client}),()=>onDelete?.(row))
     }
 
     return <div><SchemaResults ref={results} schema={Auto} query={query} onQuery={onQuery} take={take} selectable={canOpenRow} prefsKey={id ? `auto:prefs:${id}` : undefined} columnOrder={selectedColumns} visibleFrom={visibleFrom} headerTitles={headerTitles} columnSlots={columnSlots} headerSlots={headerSlots} onRowSelected={row=>navigate({edit:mapGet(row,pk),new:null})} onLoaded={r=>setRows(r.results)} toolbar={canCreate?<PrimaryButton onClick={()=>navigate({new:1,edit:null})}>{Auto.create.ui?.submitLabel||'New'}</PrimaryButton>:null}/>

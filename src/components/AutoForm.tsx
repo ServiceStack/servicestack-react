@@ -4,7 +4,7 @@ import type { AutoFormProps } from '@/components/types'
 import { ApiResult, HttpMethods, humanize, map, omitEmpty } from '@servicestack/client'
 import { useClient } from '@/use/client'
 import { getTypeName, transition as doTransition } from '@/use/utils'
-import { useMetadata } from '@/use/metadata'
+import { fromLocalDates, useMetadata, zonedFields } from '@/use/metadata'
 import { form, card, slideOver } from './css'
 import { ModalProviderContext, ApiStateContext } from '@/use/context'
 import AutoFormFields from './AutoFormFields'
@@ -129,6 +129,8 @@ const AutoForm = forwardRef<AutoFormRef, AutoFormProps & AutoFormSlots>((props, 
   const resolveModel = useCallback(() => modelValue || newDto(), [modelValue, newDto])
 
   const [model, setModel] = useState(resolveModel())
+  // The model belongs to the caller, so its dates aren't changed to local time
+  const [zoned] = useState(() => zonedFields(model))
 
   const loading = useMemo(() => client.loading, [client.loading])
   const title = useMemo(() => heading != null ? heading : (metaType?.description || humanize(typeName)), [heading, metaType, typeName])
@@ -172,21 +174,22 @@ const AutoForm = forwardRef<AutoFormRef, AutoFormProps & AutoFormSlots>((props, 
     let returnsVoid = map(dto?.['createResponse'], (fn: any) => typeof fn === 'function' ? fn() : null) == null
 
     let apiResult: ApiResult<any>
+    const ignore = [...zoned, ...zonedFields(model)]
 
     if (onSubmit != null) {
-      let requestDto = new dto.constructor(omitEmpty(model))
+      let requestDto = new dto.constructor(fromLocalDates(omitEmpty(model), metaType, { ignore }))
       apiResult = await onSubmit(requestDto)
     }
     else if (HttpMethods.hasRequestBody(method)) {
       let requestDto = new dto.constructor()
-      let formData = new FormData(form)
+      let formData = fromLocalDates(new FormData(form), metaType, { ignore })
       if (!returnsVoid) {
         apiResult = await client.apiForm(requestDto, formData, { jsconfig })
       } else {
         apiResult = await client.apiFormVoid(requestDto, formData, { jsconfig })
       }
     } else {
-      let requestDto = new dto.constructor(omitEmpty(model))
+      let requestDto = new dto.constructor(fromLocalDates(omitEmpty(model), metaType, { ignore }))
       console.debug('AutoForm.submit', requestDto)
       if (!returnsVoid) {
         apiResult = await client.api(requestDto, { jsconfig })
@@ -203,7 +206,7 @@ const AutoForm = forwardRef<AutoFormRef, AutoFormProps & AutoFormSlots>((props, 
     } else {
       onError?.(apiResult.error!)
     }
-  }, [newDto, client, jsconfig, model, onSuccess, onError])
+  }, [newDto, client, jsconfig, model, metaType, zoned, onSuccess, onError])
 
   const submit = useCallback(async () => {
     if (elFormRef.current) {

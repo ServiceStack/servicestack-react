@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useRef, useCallback, useImperative
 import type { ApiRequest, ApiResponse, ModalProvider } from '@/types'
 import type { AutoCreateFormProps } from '@/components/types'
 import { useClient } from '@/use/client'
-import { useMetadata } from '@/use/metadata'
+import { fromLocalDates, useMetadata } from '@/use/metadata'
 import { form } from './css'
 import { getTypeName, transition as doTransition } from '@/use/utils'
 import { Sole } from '@/use/config'
@@ -170,7 +170,7 @@ const AutoCreateForm = forwardRef<AutoCreateFormRef, AutoCreateFormProps & AutoC
     const form = e.target as HTMLFormElement
 
     if (!autosave) {
-      onSave?.(new (model as any).constructor(formValues(form, typeProperties(metaType))))
+      onSave?.(new (model as any).constructor(fromLocalDates(formValues(form, typeProperties(metaType)), metaType)))
       return
     }
 
@@ -181,14 +181,14 @@ const AutoCreateForm = forwardRef<AutoCreateFormRef, AutoCreateFormProps & AutoC
 
     if (HttpMethods.hasRequestBody(method)) {
       let requestDto = new (model as any).constructor()
-      let formData = new FormData(form)
+      let formData = fromLocalDates(new FormData(form), metaType)
       if (!returnsVoid) {
         apiResult = await client.apiForm(requestDto, formData, { jsconfig: 'eccn' })
       } else {
         apiResult = await client.apiFormVoid(requestDto, formData, { jsconfig: 'eccn' })
       }
     } else {
-      let fieldValues = formValues(form, typeProperties(metaType))
+      let fieldValues = fromLocalDates(formValues(form, typeProperties(metaType)), metaType)
       let requestDto = new (model as any).constructor(fieldValues)
       if (!returnsVoid) {
         apiResult = await client.api(requestDto, { jsconfig: 'eccn' })
