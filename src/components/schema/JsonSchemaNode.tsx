@@ -4,7 +4,7 @@ import { humanize } from '@servicestack/client'
 import { JsonSchemaContext } from './JsonSchemaForm'
 import {
     isPlainObject, resolveSchema, typeOf, isNullable, choicesOf, variantsOf,
-    bestVariant, blankFor, widgetOf, fieldError, normalizePath, INPUT_TYPES,
+    bestVariant, blankFor, widgetOf, fieldError, normalizePath, inputValue, INPUT_TYPES,
 } from './jsonSchema'
 
 const INPUT_CLASS = 'block w-full sm:text-sm rounded-md shadow-sm border-gray-300 dark:border-gray-600 dark:text-white dark:bg-gray-900 focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-slate-50 dark:disabled:bg-slate-900 disabled:text-slate-500'
@@ -106,7 +106,7 @@ export default function JsonSchemaNode({ schema:source = {}, model, field, path 
         {widget === 'select' ? <select id={id} value={String(value)} disabled={readOnly || schema.const !== undefined} onChange={e => { if (e.target.value === String(null)) setValue(null); else setValue(choices.find(c => String(c.value) === e.target.value)?.value ?? e.target.value) }} aria-invalid={!!error} aria-describedby={describedBy} className={inputClass}>{isNullable(schema) && <option value={String(null)}>(none)</option>}{choices.map(choice => <option key={String(choice.value)} value={String(choice.value)}>{choice.label}</option>)}</select>
         : widget === 'number' ? <input id={id} type="number" step={typeOf(schema) === 'integer' ? 1 : (schema.multipleOf ?? 'any')} min={schema.minimum ?? schema.exclusiveMinimum} max={schema.maximum ?? schema.exclusiveMaximum} value={value ?? ''} disabled={readOnly} onChange={e => setValue(e.target.value === '' ? null : Number(e.target.value))} aria-invalid={!!error} aria-describedby={describedBy} className={inputClass}/>
         : widget === 'textarea' ? <textarea id={id} value={value ?? ''} disabled={readOnly} rows={3} spellCheck={false} maxLength={schema.maxLength} onChange={e => setValue(e.target.value)} aria-invalid={!!error} aria-describedby={describedBy} className={`${inputClass} resize-y`}/>
-        : <input id={id} type={INPUT_TYPES[schema.format] ?? 'text'} value={value ?? ''} disabled={readOnly} placeholder={schema.examples?.[0] ?? schema.placeholder ?? ''} minLength={schema.minLength} maxLength={schema.maxLength} pattern={schema.pattern} onChange={e => setValue(e.target.value)} aria-invalid={!!error} aria-describedby={describedBy} className={inputClass}/>}<Help /></div>
+        : <input id={id} type={INPUT_TYPES[schema.format] ?? 'text'} value={inputValue(schema.format, value)} disabled={readOnly} placeholder={schema.examples?.[0] ?? schema.placeholder ?? ''} minLength={schema.minLength} maxLength={schema.maxLength} pattern={schema.pattern} onChange={e => setValue(e.target.value)} aria-invalid={!!error} aria-describedby={describedBy} className={inputClass}/>}<Help /></div>
 
     function Help() { return error ? <p id={`${id}-err`} className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p> : schema.description ? <p id={`${id}-help`} className="mt-1 text-xs text-gray-500 dark:text-gray-400">{schema.description}</p> : null }
     function VariantSelect() { return <select value={variant} onChange={e => {

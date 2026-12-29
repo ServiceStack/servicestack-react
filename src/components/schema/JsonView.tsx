@@ -28,7 +28,7 @@ export default function JsonView({ value = null, depth = 0 }:JsonViewProps) {
     let scalar = str != null && !str.startsWith('/Date(') ? str.trim() : formatValue(value)
     if (date) {
         const day = formatValue(str, Formats.date)
-        scalar = !/[T ]\d{2}:\d{2}/.test(str) || /[T ]00:00(:00(\.0+)?)?Z?$/.test(str)
+        scalar = !/[T ]\d{2}:\d{2}/.test(str) || /[T ]00:00(:00(\.0+)?)?(Z|[+-]00:00)?$/.test(str)
             ? day
             : `${day}, ${new Date(str).toLocaleTimeString(undefined, { hour:'2-digit', minute:'2-digit' })}`
     }

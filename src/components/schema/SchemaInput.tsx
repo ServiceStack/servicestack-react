@@ -13,7 +13,7 @@ import MarkdownInput from '../MarkdownInput'
 import JsonSchemaForm from './JsonSchemaForm'
 import SchemaLookup from './SchemaLookup'
 import { Sole } from '../../use/config'
-import { scopedExpr } from '../../use/utils'
+import { dateTimeInputFormat, scopedExpr } from '../../use/utils'
 
 function toSchemaCase(value, schema) {
     if (Array.isArray(value)) return value.map(x => toSchemaCase(x, schema?.items))
@@ -52,7 +52,7 @@ export default function SchemaInput({ name, prop, schema, status, spanClass, mod
     const span = spanClass ?? (isComplex || isTextarea || ui.fieldCss?.includes('col-span-12')
         ? 'col-span-12' : 'col-span-12 sm:col-span-6 3xl:col-span-4')
     const textValue = value == null ? '' : prop.type === 'object' ? JSON.stringify(value,null,2)
-        : prop.format === 'date-time' ? String(value).slice(0,16) : value
+        : prop.format === 'date-time' ? dateTimeInputFormat(value).slice(0,16) : value
 
     let resolvedOptions:any = {}
     if (ui.options) {
