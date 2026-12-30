@@ -33,6 +33,25 @@ When a Data Model has several APIs of the same kind, name the ones to use with `
 
 Filters, paging and the open form are kept in the page's URL, so only use one grid per page.
 
+### Toolbar buttons
+
+The **Excel** button downloads all matching rows and **Copy URL** copies the URL of the API request. Hide them with `hide`:
+
+```tsx
+<AutoQuerySchema type="Booking" hide="downloadCsv,copyApiUrl" />
+```
+
+Add your own with `toolbarButtons`:
+
+```tsx
+<AutoQuerySchema type="Booking"
+  toolbarButtons={({ toolbarButtonClass }) => <button type="button" onClick={archive} className={toolbarButtonClass}>Archive</button>} />
+```
+
+### Discarding changes
+
+Closing a form that's been edited with `Escape`, its close button or by clicking outside of it asks the user to confirm. **Cancel** closes it straight away.
+
 ### Customizing columns
 
 Choose which columns to show and from which screen size, rename them, or render them with your own components:
@@ -115,6 +134,8 @@ interface AutoQuerySchemaProps {
   auth?: AuthenticateResponse|null
   client?: any
   take?: number
+  hide?: string|string[]  // toolbar buttons to hide, e.g. "downloadCsv,copyApiUrl"
+  toolbarButtons?: (props:{ toolbarButtonClass:string }) => ReactNode  // your own buttons to add to the toolbar
   modalSizeClass?: string
   fieldClass?: string
   onSave?: (response:any, info:AutoQuerySchemaSaved) => void  // after a row is created or updated, e.g. to show a message
@@ -191,6 +212,8 @@ interface SchemaResultsProps {
   columnOrder?: string|string[]|null
   selectable?: boolean  // default: false
   filterDefinitions?: AutoQueryConvention[]
+  showDownloadCsv?: boolean  // show a link to download all matching rows
+  showCopyApiUrl?: boolean  // show a button to copy the URL of the API request
   toolbar?: ReactNode
   onQuery?: (query:SchemaQuery)=>void
   onRowSelected?: (row:any,ev?:React.MouseEvent)=>void
@@ -218,6 +241,7 @@ interface SchemaGridProps {
   schema?: JsonSchema|null
   selectedColumns?: string[]|null
   isSelected?: ((row:any)=>boolean)|null
+  sortOf?: (column:string)=>"ASC"|"DESC"|null|undefined  // how each column is sorted, for screen readers
   onRowSelected?: (row:any,ev?:React.MouseEvent)=>void
   onHeaderSelected?: (name:string,ev?:React.MouseEvent)=>void
   renderHeader?: (column:string,label:string)=>ReactNode

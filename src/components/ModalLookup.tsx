@@ -19,6 +19,7 @@ import AutoCreateForm from './AutoCreateForm'
 import ErrorSummary from './ErrorSummary'
 import Loading from './Loading'
 import SettingsIcons from './SettingsIcons'
+import { useLatestState } from '@/use/latest'
 
 const asStrings = (o?: string | string[] | null) => typeof o == 'string' ? o.split(',') : o || []
 
@@ -48,12 +49,12 @@ export default function ModalLookup({
   const storage = config.storage!
 
   // State
-  const [apiPrefs, setApiPrefs] = useState<ApiPrefs>({ take: 25 })
+  const [apiPrefs, setApiPrefs, latestApiPrefs] = useLatestState<ApiPrefs>({ take: 25 })
   const [api, setApi] = useState<ApiResponse>(new ApiResult<any>())
-  const [skip, setSkip] = useState(initialSkip)
+  const [skip, setSkip, latestSkip] = useLatestState(initialSkip)
   const [apiLoading, setApiLoading] = useState(false)
   const [open, setOpen] = useState<"filters" | null>(null)
-  const [columns, setColumns] = useState<Column[]>([])
+  const [columns, setColumns, latestColumns] = useLatestState<Column[]>([])
   const [showQueryPrefs, setShowQueryPrefs] = useState(false)
   const [showFilters, setShowFilters] = useState<{ column: Column, topLeft: { x: number, y: number } } | null>(null)
   const [create, setCreate] = useState(false)
@@ -166,9 +167,7 @@ export default function ModalLookup({
       const column = columns.find(x => x.name.toLowerCase() == name.toLowerCase())
       if (column && tableRect) {
         const filterDialogWidth = 318
-        const div = (e.target as HTMLElement)?.tagName === 'DIV'
-          ? e.target as HTMLElement
-          : (e.target as HTMLElement)?.closest('DIV')
+        const div = elTarget?.closest('BUTTON,DIV')
         const rect = div!.getBoundingClientRect()
         const minLeft = filterDialogWidth + 25
         setShowFilters({
@@ -237,9 +236,9 @@ export default function ModalLookup({
   function createRequestArgs() {
     const args: any = {
       include: 'total',
-      take: take,
+      take: latestApiPrefs.current.take ?? defaultTake,
     }
-    const selectedCols = asStrings(apiPrefs.selectedColumns || propSelectedColumns)
+    const selectedCols = asStrings(latestApiPrefs.current.selectedColumns || propSelectedColumns)
     if (selectedCols.length > 0) {
       const pk = primaryKey
       if (pk && selectedCols.includes(pk.name))
@@ -247,15 +246,15 @@ export default function ModalLookup({
       args.fields = selectedCols.join(',')
     }
     const orderBy: string[] = []
-    columns.forEach(c => {
+    latestColumns.current.forEach(c => {
       if (c.settings.sort) orderBy.push((c.settings.sort === 'DESC' ? '-' : '') + c.name)
       c.settings.filters.forEach(filter => {
         const k = filter.key.replace('%', c.name)
         args[k] = filter.value
       })
     })
-    if (typeof args.skip == 'undefined' && skip > 0) {
-      args.skip = skip
+    if (typeof args.skip == 'undefined' && latestSkip.current > 0) {
+      args.skip = latestSkip.current
     }
 
     if (orderBy.length > 0) {
@@ -545,6 +544,7 @@ export default function ModalLookup({
                   rowClass={getTableRowClass}
                   onRowSelected={onRowSelected}
                   onHeaderSelected={onHeaderSelected}
+                  sortOf={column => columns.find(x => x.name.toLowerCase() === column.toLowerCase())?.settings.sort}
                 />
               </React.Suspense>
             )}

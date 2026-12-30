@@ -56,6 +56,28 @@ test('loads the schema of a Data Model', async () => {
     expect(el.textContent).toContain('New')
 })
 
+test('links to its results in CSV and JSON', async () => {
+    const writeText = vi.fn()
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+    history.replaceState(null, '', '?NameContains=a%26b&orderBy=-Name&skip=25')
+    const el = mount({ type: 'Item' })
+    await vi.waitFor(() => expect(cells(el)).toContain('First'))
+    const csv = new URL(el.querySelector<HTMLAnchorElement>('[title="Download CSV"]')!.href)
+    expect(csv.pathname).toBe('/api/QueryItems')
+    // all matching rows, not only the current page
+    expect(Object.fromEntries(csv.searchParams)).toEqual({ NameContains: 'a&b', orderBy: '-Name', format: 'csv' })
+    fireEvent.click(el.querySelector<HTMLElement>('[title="Copy API URL"]')!)
+    const url = new URL(writeText.mock.calls[0][0])
+    expect(Object.fromEntries(url.searchParams)).toEqual({ NameContains: 'a&b', orderBy: '-Name', skip: '25', take: '25', include: 'total' })
+})
+
+test('can hide the CSV and Copy URL buttons', async () => {
+    const el = mount({ type: 'Item', hide: 'downloadCsv,copyApiUrl' })
+    await vi.waitFor(() => expect(cells(el)).toContain('First'))
+    expect(el.querySelector('[title="Download CSV"]')).toBeNull()
+    expect(el.querySelector('[title="Copy API URL"]')).toBeNull()
+})
+
 test('shows why a schema could not be loaded', async () => {
     autoResponse = () => json({ responseStatus: { errorCode: 'Forbidden', message: 'No access to Item' } }, 403)
     const el = mount({ type: 'Item' })
@@ -146,7 +168,7 @@ test('fires events after rows are saved and deleted', async () => {
     await vi.waitFor(() => expect(field('Name')).toBeNull())
 
     await openRow()
-    ;(document.querySelector('#confirmDelete') as HTMLElement).click()
+    ;(document.querySelector('[id^=confirmDelete]') as HTMLElement).click()
     await new Promise(r => setTimeout(r, 20))
     click('Delete')
     await vi.waitFor(() => expect(deleted.map(x => x.id)).toEqual([1]))

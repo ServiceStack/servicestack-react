@@ -6,6 +6,7 @@ import SelectInput from '../SelectInput'
 import TextInput from '../TextInput'
 import PrimaryButton from '../PrimaryButton'
 import SecondaryButton from '../SecondaryButton'
+import { useDialog } from '@/use/keyboard'
 
 export default function FilterColumn({
     definitions,
@@ -14,6 +15,8 @@ export default function FilterColumn({
     onDone,
     onSave
 }: FilterColumnProps) {
+    const dialogRef = useRef<HTMLDivElement>(null)
+    useDialog(dialogRef, done)
     const txtFilter = useRef<any>(null)
     const [newQuery, setNewQuery] = useState('')
     const [newValue, setNewValue] = useState('')
@@ -148,7 +151,7 @@ export default function FilterColumn({
     }
 
     return (
-        <div className="fixed z-20 inset-0 overflow-y-auto" onClick={done}>
+        <div ref={dialogRef} role="dialog" aria-modal="true" className="fixed z-20 inset-0 overflow-y-auto" onClick={done}>
             <div className="absolute" style={{ top: `${topLeft.y}px`, left: `${topLeft.x}px` }} onClick={(e) => e.stopPropagation()}>
                 <div className="absolute top-0 right-0 bg-white dark:bg-black border border-gray-300 dark:border-gray-800 rounded normal-case text-sm shadow w-80">
                     <div className="p-4">
@@ -238,7 +241,7 @@ export default function FilterColumn({
                                             type="text"
                                             value={newValue}
                                             onChange={(value) => setNewValue(value as string)}
-                                            onKeyUp={(e) => {
+                                            onKeyDown={(e) => {
                                                 if (e.key === 'Enter') {
                                                     addFilter()
                                                 }

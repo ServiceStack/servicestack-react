@@ -15,6 +15,7 @@ import FormLoading from './FormLoading'
 import CloseButton from './CloseButton'
 import ConfirmDelete from './ConfirmDelete'
 import ModalLookup from './ModalLookup'
+import { isSameDialog, useDialog } from '@/use/keyboard'
 
 export interface AutoEditFormRef {
   forceUpdate: () => void
@@ -347,13 +348,8 @@ const AutoEditForm = forwardRef<AutoEditFormRef, AutoEditFormProps & AutoEditFor
     }
   }, [formStyle, done])
 
-  useEffect(() => {
-    const globalKeyHandler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close()
-    }
-    window.addEventListener('keydown', globalKeyHandler)
-    return () => window.removeEventListener('keydown', globalKeyHandler)
-  }, [close])
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useDialog(dialogRef, close, show)
 
   useImperativeHandle(ref, () => ({
     forceUpdate,
@@ -464,10 +460,10 @@ const AutoEditForm = forwardRef<AutoEditFormRef, AutoEditFormProps & AutoEditFor
               {formContent(false)}
             </div>
           ) : (
-            <div className="relative z-10" aria-labelledby="slide-over-title" role="dialog" aria-modal="true">
+            <div ref={dialogRef} className="relative z-10" aria-labelledby="slide-over-title" role="dialog" aria-modal="true">
               <div className="fixed inset-0"></div>
               <div className="fixed inset-0 overflow-hidden">
-                <div onMouseDown={close} className="absolute inset-0 overflow-hidden">
+                <div onMouseDown={(e) => { if (isSameDialog(e)) close() }} className="absolute inset-0 overflow-hidden">
                   <div onMouseDown={(e) => e.stopPropagation()} className="pointer-events-none fixed inset-y-0 right-0 flex pl-10">
                     <div className={`pointer-events-auto w-screen xl:max-w-3xl md:max-w-xl max-w-lg ${transition1}`}>
                       {formContent(true)}

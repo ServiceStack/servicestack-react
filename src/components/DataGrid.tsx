@@ -7,6 +7,7 @@ import { useMetadata } from '@/use/metadata'
 import { getTypeName } from '@/use/utils'
 import CellFormat from './CellFormat'
 import PreviewFormat from './PreviewFormat'
+import { ariaSort, rowKeyDown } from '@/use/keyboard'
 
 /** Header slots can be named after their column, e.g. name or name-header */
 export function toHeaderSlots(headerSlots?: Record<string, any>) {
@@ -34,6 +35,7 @@ export default function DataGrid({
     headerTitle,
     headerTitles,
     visibleFrom,
+    sortOf,
     rowClass,
     rowStyle,
     onHeaderSelected,
@@ -193,6 +195,7 @@ export default function DataGrid({
                                         return (
                                             <th
                                                 key={column}
+                                                aria-sort={ariaSort(sortOf?.(column))}
                                                 className={`${cellClass(column)} ${theadCellClass} ${isOpen ? 'text-gray-900 dark:text-gray-50' : 'text-gray-500 dark:text-gray-400'}`}
                                                 onClick={(e) => handleHeaderSelected(column, e)}
                                             >
@@ -210,13 +213,10 @@ export default function DataGrid({
                                                         }
                                                         return React.cloneElement(slots.header as React.ReactElement, { column, label: headerFormat(column) } as any)
                                                     }
-                                                    return (
-                                                        <div className="flex justify-between items-center">
-                                                            <span className="mr-1 select-none">
-                                                                {headerFormat(column)}
-                                                            </span>
-                                                        </div>
-                                                    )
+                                                    const label = <span className="mr-1 select-none">{headerFormat(column)}</span>
+                                                    return onHeaderSelected
+                                                        ? <button type="button" style={{ textTransform: 'inherit' }} className="flex w-full justify-between items-center cursor-pointer">{label}</button>
+                                                        : <div className="flex justify-between items-center">{label}</div>
                                                 })()}
                                             </th>
                                         )
@@ -230,6 +230,8 @@ export default function DataGrid({
                                         className={getTableRowClass(item, i)}
                                         style={getTableRowStyle(item, i)}
                                         onClick={(e) => handleRowSelected(i, item, e)}
+                                        tabIndex={onRowSelected ? 0 : undefined}
+                                        onKeyDown={onRowSelected && rowKeyDown}
                                     >
                                         {visibleColumns.map(column => {
                                             const colSlotName = slotColumn(column)

@@ -13,7 +13,7 @@ import MarkdownInput from '../MarkdownInput'
 import JsonSchemaForm from './JsonSchemaForm'
 import SchemaLookup from './SchemaLookup'
 import { Sole } from '../../use/config'
-import { dateTimeInputFormat, scopedExpr } from '../../use/utils'
+import { dateTimeInputFormat, timeInputFormat, scopedExpr } from '../../use/utils'
 
 function toSchemaCase(value, schema) {
     if (Array.isArray(value)) return value.map(x => toSchemaCase(x, schema?.items))
@@ -52,7 +52,9 @@ export default function SchemaInput({ name, prop, schema, status, spanClass, mod
     const span = spanClass ?? (isComplex || isTextarea || ui.fieldCss?.includes('col-span-12')
         ? 'col-span-12' : 'col-span-12 sm:col-span-6 3xl:col-span-4')
     const textValue = value == null ? '' : prop.type === 'object' ? JSON.stringify(value,null,2)
-        : prop.format === 'date-time' ? dateTimeInputFormat(value).slice(0,16) : value
+        : prop.format === 'date-time' ? dateTimeInputFormat(value).slice(0,16)
+        // APIs return times as durations, e.g. PT4H5M is 04:05
+        : prop.format === 'time' ? timeInputFormat(value).replace(/^(\d+:\d+):00$/, '$1') : value
 
     let resolvedOptions:any = {}
     if (ui.options) {
@@ -117,7 +119,7 @@ export default function SchemaInput({ name, prop, schema, status, spanClass, mod
     if (isTextarea) return <TextareaInput id={name} className={span} label={label} help={help} status={status} value={textValue} onChange={onChange} {...inputAttrs}/>
     if (prop.type === 'array') return <TagInput id={name} className={span} label={label} help={help} status={status} value={value ?? []} onChange={onChange} {...inputAttrs}/>
     const type = prop.type === 'integer' || prop.type === 'number' ? 'number' : prop.format === 'date-time' ? 'datetime-local'
-        : prop.format === 'email' ? 'email' : prop.format === 'uri' ? 'url' : ui.widget === 'password' ? 'password' : 'text'
+        : prop.format === 'date' || prop.format === 'time' ? prop.format : prop.format === 'email' ? 'email' : prop.format === 'uri' ? 'url' : ui.widget === 'password' ? 'password' : 'text'
     return <TextInput id={name} className={span} type={type} label={label} help={help} status={status} placeholder={ui.placeholder}
         value={textValue} onChange={onChange} {...inputAttrs}/>
 }

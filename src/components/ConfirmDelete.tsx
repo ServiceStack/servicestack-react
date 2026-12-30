@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useId, useState } from 'react'
 import type { ConfirmDeleteProps } from '@/components/types'
 
 interface ConfirmDeleteComponentProps extends ConfirmDeleteProps {
@@ -13,6 +13,7 @@ const ConfirmDelete: React.FC<ConfirmDeleteComponentProps> = ({
   className,
   ...rest
 }) => {
+  const id = `confirmDelete-${useId()}`
   const [deleteConfirmed, setDeleteConfirmed] = useState<boolean>(false)
 
   const onClick = (e: React.MouseEvent) => {
@@ -33,13 +34,13 @@ const ConfirmDelete: React.FC<ConfirmDeleteComponentProps> = ({
   return (
     <>
       <input
-        id="confirmDelete"
+        id={id}
         type="checkbox"
         className="focus:ring-indigo-500 h-4 w-4 text-indigo-600 rounded border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:ring-offset-black"
         checked={deleteConfirmed}
         onChange={(e) => setDeleteConfirmed(e.target.checked)}
       />
-      <label htmlFor="confirmDelete" className="ml-2 mr-2 select-none">confirm</label>
+      <label htmlFor={id} className="ml-2 mr-2 select-none">confirm</label>
       <span onClick={onClick} className={cls} {...rest}>
         {children}
       </span>

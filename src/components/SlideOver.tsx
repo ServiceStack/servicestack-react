@@ -1,6 +1,7 @@
-import React, { useState, useEffect, ReactNode } from 'react'
+import React, { useState, useEffect, useRef, ReactNode } from 'react'
 import type { SlideOverProps } from './types'
 import CloseButton from './CloseButton'
+import { isSameDialog, useDialog } from '@/use/keyboard'
 
 interface TransitionRule {
   cls: string
@@ -60,17 +61,12 @@ export default function SlideOver({
     setShow(true)
   }, [])
 
-  // Handle escape key
-  useEffect(() => {
-    const globalKeyHandler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close()
-    }
-    window.addEventListener('keydown', globalKeyHandler)
-    return () => window.removeEventListener('keydown', globalKeyHandler)
-  }, [])
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useDialog(dialogRef, close, show)
 
   return (
     <div
+      ref={dialogRef}
       id={id}
       className={`relative z-10 ${className || ''}`}
       aria-labelledby={id + '-title'}
@@ -79,7 +75,7 @@ export default function SlideOver({
     >
       <div className="fixed inset-0"></div>
       <div className="fixed inset-0 overflow-hidden">
-        <div onMouseDown={close} className="absolute inset-0 overflow-hidden">
+        <div onMouseDown={(e) => { if (isSameDialog(e)) close() }} className="absolute inset-0 overflow-hidden">
           <div
             onMouseDown={(e) => e.stopPropagation()}
             className="pointer-events-none fixed inset-y-0 right-0 flex pl-10"

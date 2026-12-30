@@ -14,6 +14,10 @@ const tabs = {
 <Tabs tabs={tabs} label={(tab) => `${tab} Tab Label`} />
 ```
 
+### Tabs Properties
+
+Use a different `id` and `param` for each `Tabs` in a page. `ArrowLeft` and `ArrowRight` change tabs from the keyboard.
+
 ## Breadcrumbs
 
 Breadcrumb navigation component:

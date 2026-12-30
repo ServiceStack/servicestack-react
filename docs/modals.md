@@ -36,6 +36,18 @@ Use <SlideOver> to show contents inside an animated slide over:
 
 As seen in this example we can use **contentClass** to customize the inner body contents, with all other inner contents displayed in the SlideOver's body.
 
+### Keyboard
+
+`ModalDialog`, `SlideOver` and the dialogs of other components move focus into the dialog, keep `Tab` inside of it, close the top dialog with `Escape` and return focus to where it was.
+
+### Confirm closing
+
+Use `canClose` to keep a dialog open, e.g. to confirm discarding changes when it's closed with `Escape`, its close button or by clicking outside of it:
+
+```tsx
+<ModalDialog canClose={() => !hasChanges} onDone={() => setShow(false)}>
+```
+
 ## SignIn
 
 The <SignIn> Component can be used to create an instant Sign Up form based on the registered Auth Providers that handles Signing In authenticated users into React Apps with the useAuth() APIs:
@@ -76,6 +88,7 @@ interface ModalDialogProps {
   sizeClass?: string  // default: css.modal.sizeClass
   closeButtonClass?: string  // default: "bg-white dark:bg-black cursor-pointer rounded-md text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:ring-offset-black"
   configureField?: (field:InputProp) => void
+  canClose?: () => boolean  // return false to keep the dialog open, e.g. to confirm discarding changes
   children?: ReactNode
   onDone?: () => void
   closeButton?: ReactNode

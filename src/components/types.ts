@@ -118,6 +118,10 @@ export interface AutoQuerySchemaProps extends SchemaColumnProps {
   auth?: AuthenticateResponse|null
   client?: any
   take?: number
+  /** toolbar buttons to hide, e.g. "downloadCsv,copyApiUrl" */
+  hide?: string|string[]
+  /** your own buttons to add to the toolbar */
+  toolbarButtons?: (props:{ toolbarButtonClass:string }) => ReactNode
   modalSizeClass?: string
   fieldClass?: string
   /** after a row is created or updated, e.g. to show a message */
@@ -180,6 +184,8 @@ export interface SchemaGridProps extends SchemaColumnProps {
   schema?:JsonSchema|null
   selectedColumns?:string[]|null
   isSelected?:((row:any)=>boolean)|null
+  /** how each column is sorted, for screen readers */
+  sortOf?:(column:string)=>"ASC"|"DESC"|null|undefined
   onRowSelected?:(row:any,ev?:React.MouseEvent)=>void
   onHeaderSelected?:(name:string,ev?:React.MouseEvent)=>void
   renderHeader?:(column:string,label:string)=>ReactNode
@@ -214,6 +220,10 @@ export interface SchemaResultsProps extends SchemaColumnProps {
   columnOrder?:string|string[]|null
   selectable?:boolean
   filterDefinitions?:AutoQueryConvention[]
+  /** show a link to download all matching rows */
+  showDownloadCsv?:boolean
+  /** show a button to copy the URL of the API request */
+  showCopyApiUrl?:boolean
   toolbar?:ReactNode
   onQuery?:(query:SchemaQuery)=>void
   onRowSelected?:(row:any,ev?:React.MouseEvent)=>void
@@ -425,6 +435,8 @@ export interface DataGridProps {
     type?: string|InstanceType<any>|Function
     tableStyle?: TableStyleOptions
     selectedColumns?:string[]|string
+    /** how each column is sorted, for screen readers */
+    sortOf?:(column:string)=>"ASC"|"DESC"|null|undefined
     className?: string
     gridClass?: string
     grid2Class?: string
@@ -505,6 +517,8 @@ export interface ModalDialogProps {
   sizeClass?: string
   closeButtonClass?: string
   configureField?: (field:InputProp) => void
+  /** return false to keep the dialog open, e.g. to confirm discarding changes */
+  canClose?: () => boolean
   children?: ReactNode
   onDone?: () => void
 }

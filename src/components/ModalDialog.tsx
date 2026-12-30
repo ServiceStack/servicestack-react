@@ -1,7 +1,8 @@
-import React, { useState, useEffect, createContext, useContext, ReactNode } from 'react'
+import React, { useState, useEffect, useRef, createContext, useContext, ReactNode } from 'react'
 import type { ModalDialogProps } from './types'
 import type { ModalProvider, RefInfo } from '@/types'
 import * as css from './css'
+import { isSameDialog, useDialog } from '@/use/keyboard'
 
 // ModalLookup will be imported later to avoid circular dependency
 const ModalLookup = React.lazy(() => import('./ModalLookup'))
@@ -45,6 +46,7 @@ export default function ModalDialog({
   sizeClass = css.modal.sizeClass,
   closeButtonClass = "bg-white dark:bg-black cursor-pointer rounded-md text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:ring-offset-black",
   configureField,
+  canClose,
   children,
   onDone
 }: ModalDialogProps & {
@@ -67,7 +69,9 @@ export default function ModalDialog({
     leaving: { cls: 'ease-in duration-200', from: 'opacity-100 translate-y-0 sm:scale-100', to: 'opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95' }
   }
 
-  const close = () => setShow(false)
+  const close = () => {
+    if (!canClose || canClose()) setShow(false)
+  }
 
   // Handle show state changes
   useEffect(() => {
@@ -84,14 +88,8 @@ export default function ModalDialog({
     setShow(true)
   }, [])
 
-  // Handle escape key
-  useEffect(() => {
-    const globalKeyHandler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close()
-    }
-    window.addEventListener('keydown', globalKeyHandler)
-    return () => window.removeEventListener('keydown', globalKeyHandler)
-  }, [])
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useDialog(dialogRef, close, show)
 
   // ModalProvider functions
   function openModal(info: {name: string} & any, done: (result: any) => any) {
@@ -114,9 +112,10 @@ export default function ModalDialog({
   return (
     <ModalProviderContext.Provider value={modalProvider}>
       <div
+        ref={dialogRef}
         id={id}
         data-transition-for={id}
-        onMouseDown={close}
+        onMouseDown={(e) => { if (isSameDialog(e)) close() }}
         className={`relative z-10 ${className || ''}`}
         aria-labelledby={`${id}-title`}
         role="dialog"

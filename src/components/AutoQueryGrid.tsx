@@ -22,6 +22,8 @@ import Loading from './Loading'
 import DataGrid, { toHeaderSlots } from './DataGrid'
 import SettingsIcons from './SettingsIcons'
 import Alert from './Alert'
+import { clickX } from '@/use/keyboard'
+import { useLatestState } from '@/use/latest'
 
 export interface AutoQueryGridRef {
     update: () => Promise<void>
@@ -131,7 +133,7 @@ export const AutoQueryGrid = forwardRef<AutoQueryGridRef, AutoQueryGridComponent
     const storage = config.storage!
 
     // State
-    const [columns, setColumns] = useState<Column[]>([])
+    const [columns, setColumns, latestColumns] = useLatestState<Column[]>([])
     const [api, setApi] = useState<ApiResponse>(new ApiResult<any>())
     const [editApi, setEditApi] = useState<ApiResponse>(new ApiResult<any>())
     const [open, setOpen] = useState<"filters" | null>(null)
@@ -140,9 +142,9 @@ export const AutoQueryGrid = forwardRef<AutoQueryGridRef, AutoQueryGridComponent
     const [edit, setEdit] = useState<any>()
     const [showQueryPrefs, setShowQueryPrefs] = useState(false)
     const [showFilters, setShowFilters] = useState<{ column: Column, topLeft: { x: number, y: number } } | null>(null)
-    const [skip, setSkip] = useState(initialSkip)
+    const [skip, setSkip, latestSkip] = useLatestState(initialSkip)
     const [copiedApiUrl, setCopiedApiUrl] = useState(false)
-    const [apiPrefs, setApiPrefs] = useState<ApiPrefs>({ take: 25 })
+    const [apiPrefs, setApiPrefs, latestApiPrefs] = useLatestState<ApiPrefs>({ take: 25 })
     const [apiLoading, setApiLoading] = useState(false)
     const [forceUpdateCounter, setForceUpdateCounter] = useState(0)
 
@@ -374,7 +376,7 @@ export const AutoQueryGrid = forwardRef<AutoQueryGridRef, AutoQueryGridComponent
                 setShowFilters({
                     column,
                     topLeft: {
-                        x: Math.max(Math.floor(e.clientX + filterDialogWidth / 2), minLeft),
+                        x: Math.max(Math.floor(clickX(e) + filterDialogWidth / 2), minLeft),
                         y: tableRect.y + 45,
                     }
                 })
@@ -415,9 +417,9 @@ export const AutoQueryGrid = forwardRef<AutoQueryGridRef, AutoQueryGridComponent
     const createRequestArgs = useCallback(() => {
         let args: any = {
             include: 'total',
-            take: take,
+            take: latestApiPrefs.current.take ?? defaultTake,
         }
-        let selectedColumns = asStrings(apiPrefs.selectedColumns || props.selectedColumns)
+        let selectedColumns = asStrings(latestApiPrefs.current.selectedColumns || props.selectedColumns)
         if (selectedColumns.length > 0) {
             let pk = primaryKey
             if (pk && !selectedColumns.includes(pk.name))
@@ -446,7 +448,7 @@ export const AutoQueryGrid = forwardRef<AutoQueryGridRef, AutoQueryGridComponent
         }
 
         let orderBy: string[] = []
-        columns.forEach(c => {
+        latestColumns.current.forEach(c => {
             if (c.settings.sort) orderBy.push((c.settings.sort === 'DESC' ? '-' : '') + c.name)
             c.settings.filters.forEach(filter => {
                 let k = filter.key.replace('%', c.name)
@@ -475,8 +477,8 @@ export const AutoQueryGrid = forwardRef<AutoQueryGridRef, AutoQueryGridComponent
                 }
             }
         }
-        if (typeof args.skip == 'undefined' && skip > 0) {
-            args.skip = skip
+        if (typeof args.skip == 'undefined' && latestSkip.current > 0) {
+            args.skip = latestSkip.current
         }
 
         if (orderBy.length > 0) {
@@ -553,19 +555,6 @@ export const AutoQueryGrid = forwardRef<AutoQueryGridRef, AutoQueryGridComponent
         await update()
     }, [columnCacheKey, storage, update])
 
-    const downloadCsv = useCallback(() => {
-        const apiUrl = createApiUrl("csv")
-        copyText(apiUrl)
-        if (typeof window != 'undefined') window.open(apiUrl)
-    }, [])
-
-    const copyApiUrl = useCallback(() => {
-        const apiUrl = createApiUrl("json")
-        copyText(apiUrl)
-        setCopiedApiUrl(true)
-        setTimeout(() => setCopiedApiUrl(false), 3000)
-    }, [])
-
     const createApiUrl = useCallback((ext = "json") => {
         const args = createRequestArgs()
         const url = `/api/${apis.AnyQuery?.request.name}`
@@ -575,6 +564,19 @@ export const AutoQueryGrid = forwardRef<AutoQueryGridRef, AutoQueryGridComponent
             : absoluteUrl + ".json"
         return formatUrl
     }, [createRequestArgs, apis, client.baseUrl])
+
+    const downloadCsv = useCallback(() => {
+        const apiUrl = createApiUrl("csv")
+        copyText(apiUrl)
+        if (typeof window != 'undefined') window.open(apiUrl)
+    }, [createApiUrl])
+
+    const copyApiUrl = useCallback(() => {
+        const apiUrl = createApiUrl("json")
+        copyText(apiUrl)
+        setCopiedApiUrl(true)
+        setTimeout(() => setCopiedApiUrl(false), 3000)
+    }, [createApiUrl])
 
     const resetPreferences = useCallback(async () => {
         // Mutate columns directly first (for immediate use in createRequestArgs)
@@ -1094,18 +1096,19 @@ export const AutoQueryGrid = forwardRef<AutoQueryGridRef, AutoQueryGridComponent
                     headerTitles={props.headerTitles}
                     visibleFrom={props.visibleFrom}
                     onHeaderSelected={handleHeaderSelected}
+                    sortOf={(column: string) => columns.find(x => x.name.toLowerCase() === column.toLowerCase())?.settings.sort}
                     slots={{
                         header: ({ column, label }: { column: string, label: string }) => {
                             if (allow('filtering') && canFilter(column)) {
                                 const col = columns.find((x: Column) => x.name.toLowerCase() === column.toLowerCase())
                                 const isOpen = showFilters?.column.name === column
                                 return (
-                                    <div className="cursor-pointer flex justify-between items-center hover:text-gray-900 dark:hover:text-gray-50">
+                                    <button type="button" aria-haspopup="dialog" style={{ textTransform: 'inherit' }} className="w-full cursor-pointer flex justify-between items-center hover:text-gray-900 dark:hover:text-gray-50">
                                         <span className="mr-1 select-none">
                                             {label}
                                         </span>
                                         <SettingsIcons column={col} isOpen={isOpen} />
-                                    </div>
+                                    </button>
                                 )
                             } else {
                                 return (

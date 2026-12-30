@@ -182,6 +182,8 @@ const Autocomplete = forwardRef<AutocompleteRef, AutocompleteProps & Omit<React.
 
     if (e.code === 'Escape') {
       if (expanded) {
+        // only close the options, not the dialog it's in
+        e.preventDefault()
         e.stopPropagation()
         setExpanded(false)
       }
@@ -363,8 +365,8 @@ const Autocomplete = forwardRef<AutocompleteRef, AutocompleteProps & Omit<React.
                   id={`${id}-text`}
                   type="text"
                   role="combobox"
-                  aria-controls="options"
-                  aria-expanded="false"
+                  aria-controls={`${id}-options`}
+                  aria-expanded={expanded}
                   autoComplete="off"
                   spellCheck="false"
                   className="p-0 dark:bg-transparent rounded-md border-none focus:!border-none focus:!outline-none"
@@ -393,8 +395,8 @@ const Autocomplete = forwardRef<AutocompleteRef, AutocompleteProps & Omit<React.
             id={`${id}-text`}
             type="text"
             role="combobox"
-            aria-controls="options"
-            aria-expanded="false"
+            aria-controls={`${id}-options`}
+            aria-expanded={expanded}
             autoComplete="off"
             spellCheck="false"
             value={inputValue}

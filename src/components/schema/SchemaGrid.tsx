@@ -5,11 +5,12 @@ import { useConfig } from '../../use/config'
 import type { SchemaGridProps } from '../types'
 import Icon from '../Icon'
 import { rowSchema, useSchemas, visibleFromClass } from './useSchemas'
+import { ariaSort, rowKeyDown } from '../../use/keyboard'
 
 // custom columns can use the name of the column in any case
 const slotOf = (slots,column) => slots && mapGet(slots,column)
 
-export default function SchemaGrid({ items = [], schema, selectedColumns, headerTitles, isSelected, onRowSelected, onHeaderSelected, renderHeader, visibleFrom, columnSlots, headerSlots }:SchemaGridProps) {
+export default function SchemaGrid({ items = [], schema, selectedColumns, headerTitles, isSelected, sortOf, onRowSelected, onHeaderSelected, renderHeader, visibleFrom, columnSlots, headerSlots }:SchemaGridProps) {
     const schemas = useSchemas()
     const { config } = useConfig()
     const properties = schema?.properties ?? {}
@@ -30,7 +31,7 @@ export default function SchemaGrid({ items = [], schema, selectedColumns, header
         const props = rowSchema(schemas.model(ref.model))?.properties ?? {}
         return Object.entries(props).find(([name,p]) => p.type === 'string' && name !== ref.refId)?.[0] ?? null
     }
-    const formatOf = prop => prop?.ui?.format ?? ((prop?.format === 'date-time' || prop?.format === 'date') ? Formats.date : null)
+    const formatOf = prop => prop?.ui?.format ?? ((prop?.format === 'date-time' || prop?.format === 'date') ? Formats.date : prop?.format === 'time' ? Formats.time : null)
     function cellOf(item,column) {
         const prop = propOf(column), value = mapGet(item,column), found = refProperty(column)
         if (found) {
@@ -48,9 +49,9 @@ export default function SchemaGrid({ items = [], schema, selectedColumns, header
     return <div className="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700"><div className="overflow-x-auto"><table className="w-full text-sm">
         <thead className="bg-gray-50 dark:bg-gray-800"><tr>{visibleColumns.map(column => {
             const label = headerTitles?.[column] ?? propOf(column)?.title ?? column
-            return <td key={column} className={`${visibleFromClass(visibleFrom,column)} px-3 py-2 text-left font-semibold whitespace-nowrap text-gray-500 dark:text-gray-400`} onClick={e => onHeaderSelected?.(column,e)}>{slotOf(headerSlots,column) ? slotOf(headerSlots,column)({column,label}) : renderHeader ? renderHeader(column,label) : <span className="select-none">{label}</span>}</td>
+            return <td key={column} role="columnheader" aria-sort={ariaSort(sortOf?.(column))} className={`${visibleFromClass(visibleFrom,column)} px-3 py-2 text-left font-semibold whitespace-nowrap text-gray-500 dark:text-gray-400`} onClick={e => onHeaderSelected?.(column,e)}>{slotOf(headerSlots,column) ? slotOf(headerSlots,column)({column,label}) : renderHeader ? renderHeader(column,label) : <span className="select-none">{label}</span>}</td>
         })}</tr></thead>
-        <tbody className="divide-y divide-gray-200 dark:divide-gray-700">{items.map((item,i) => <tr key={i} className={`${isSelected ? 'cursor-pointer hover:bg-yellow-50 dark:hover:bg-blue-900 ' : ''}${i % 2 === 0 ? 'bg-white dark:bg-black' : 'bg-gray-50 dark:bg-gray-800'}`} onClick={e => onRowSelected?.(item,e)}>{visibleColumns.map((column,c) => {
+        <tbody className="divide-y divide-gray-200 dark:divide-gray-700">{items.map((item,i) => <tr key={i} className={`${isSelected ? 'cursor-pointer hover:bg-yellow-50 dark:hover:bg-blue-900 ' : ''}${i % 2 === 0 ? 'bg-white dark:bg-black' : 'bg-gray-50 dark:bg-gray-800'}`} onClick={e => onRowSelected?.(item,e)} tabIndex={isSelected ? 0 : undefined} onKeyDown={isSelected ? rowKeyDown : undefined}>{visibleColumns.map((column,c) => {
             const cell = cellOf(item,column), slot = slotOf(columnSlots,column)
             const className = `${visibleFromClass(visibleFrom,column)} px-3 py-3 text-sm text-gray-500 dark:text-gray-400`
             if (slot) return <td key={c} className={className}>{slot(item)}</td>

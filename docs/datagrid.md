@@ -73,6 +73,16 @@ A more advanced example showing how to implement a responsive datagrid defining 
 />
 ```
 
+## Keyboard
+
+Users can `Tab` to the headings when `onHeaderSelected` is used and select them with `Enter` or `Space`, and to the rows when `onRowSelected` is used and select them with `Enter`.
+
+Use `sortOf` to tell screen readers how a column is sorted, by returning `ASC` or `DESC`:
+
+```tsx
+<DataGrid items={rows} sortOf={column => column === sortBy ? 'ASC' : null} />
+```
+
 ## Using Formatters
 
 Your App and custom templates can also utilize @servicestack/react's built-in formatting functions from:
@@ -94,6 +104,7 @@ interface DataGridProps {
   type?: string|InstanceType<any>|Function
   tableStyle?: TableStyleOptions  // default: "stripedRows"
   selectedColumns?: string[]|string
+  sortOf?: (column:string)=>"ASC"|"DESC"|null|undefined  // how each column is sorted, for screen readers
   className?: string
   gridClass?: string
   grid2Class?: string
